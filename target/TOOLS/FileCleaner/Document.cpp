@@ -3596,21 +3596,27 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
 
       auto stringFolder = ptableFile->cell_get_variant_view(iFileRow, "folder").as_string();
       gd::file::path pathFile(stringFolder);
-
+      auto stringFilename = ptableFile->cell_get_variant_view(iFileRow, "filename").as_string();
+      // ## Add a new row to the result table
+      auto uNewRow = tableResult.row_add_one();
       // ## In LLM mode and current directory is not empty, remove current directory to decrease tokens
+      std::string stringFile;
       if(bLLM == true && stringCurrentDirectory.empty() == false)
       {
          if(stringFolder.find(stringCurrentDirectory) == 0) { stringFolder = stringFolder.substr(stringCurrentDirectory.length()); }
+         // Make sure that do end with path separator based on os
+         if(stringFolder.empty() == false && stringFolder.back() != std::filesystem::path::preferred_separator) { stringFolder += std::filesystem::path::preferred_separator; }
+         stringFolder += stringFilename;
+         stringFile = std::move(stringFolder);
+         tableResult.cell_set(uNewRow, "file", stringFile);
       }
-      auto stringFilename = ptableFile->cell_get_variant_view(iFileRow, "filename").as_string();
-      pathFile += stringFilename;
-      std::string stringFile = pathFile.string();
-
-      // ## Add a new row to the result table
-
-      auto uNewRow = tableResult.row_add_one();
-      tableResult.cell_set(uNewRow, "file", stringFile);
-
+      else
+      {
+         pathFile += stringFilename;
+         stringFile = pathFile.string();
+         tableResult.cell_set(uNewRow, "file", stringFile);
+      }
+                                                                                                                         
       // ### Prepare the format to match the editor
 
       uint64_t uLineinSource = ptableLineList->cell_get_variant_view(uRow, "row");// get row data from table

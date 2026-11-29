@@ -5,7 +5,6 @@
 #include <array>
 #include <chrono>
 #include <concepts>
-#include <print>
 #include <vector>
 #include <numeric>
 #include <algorithm>
@@ -47,14 +46,108 @@ _GD_BEGIN
 
 
 
-/** --------------------------------------------------------------------------- * @brief Measures execution time for a function or lambda over repeated calls. * * run_s() first executes untimed warm-up calls, then measures each requested * iteration using std::chrono::steady_clock. It returns timing * statistics without retaining the result in a benchmark object. * * Three entry points share one implementation, measure_s(): * - run_s(): warm run, no setup and no flush. * - run_cold_s(): like run_s(), but a flusher evicts cache before every sample. * - run_prepared_s(): a setup callable runs before every sample, with an *   optional flusher. Use it when the measured call changes its own input. * * The callable must accept no arguments. Capture any required inputs in a * lambda. Both void-returning and value-returning callables are supported. * Returned values are passed to do_not_optimize_s(); they are not included * in the benchmark result. * * @par Iterations and warm-up * The default run performs 100 warm-up calls followed by 1000 measured calls. * Supply at least one measured iteration; zero iterations does not produce * meaningful minimum and maximum values. * * Warm-up calls invoke the same callable and can change captured state. * Exceptions from the callable propagate to the caller. * * @par Result fields * All duration values are expressed in nanoseconds: * - m_uIterations: number of measured calls, excluding warm-up calls. * - m_dMedian: median measured execution time.
- * - m_dP95: 95th percentile measured execution time, using the nearest-rank method.
- * - m_dMean: average measured execution time. * - m_dMinTime: fastest measured iteration. * - m_dMaxTime: slowest measured iteration. * - m_dStandardDeviation: sample standard deviation; zero for one iteration. * - m_dTotalDurationNs: sum of the measured durations. Warm-up, setup and *   flush time are not included. * * Each field has an accessor: iterations(), median(), p95(), mean(), min_time(),
- * max_time(), standard_deviation() and total_duration().
- * * @par Reporting * The run functions and the conversion functions are static and do not * require a benchmark object. * A benchmark object optionally stores a name in m_stringName. * The name is not automatically attached to results or printed. * * to_arguments_s() and to_arguments_print_s() are static methods that * convert a result into gd::argument::arguments. Both currently produce * the same descriptive keys, such as "Iterations" and "Mean (ns)". * * @par Measurement considerations * Use an optimized build and compare runs under similar conditions. * Very short operations may be dominated by timer overhead; consider doing * several operations inside each measured call. * * do_not_optimize_s() is a best-effort optimization barrier. Its effectiveness * depends on the compiler; the current MSVC implementation does not provide * a strong compiler barrier. Inspect optimized code for critical measurements. *
- * ---------------------------------------------------------------------------- * @par Example: measure copying and sorting a small collection * @code{.cpp} * #include <algorithm> * #include <iostream> * #include <vector> * #include "gd_benchmark.h" * * const std::vector<int> vectorInput{ 9, 3, 7, 1, 5 }; * * const auto resultSort = gd::benchmark::run_s( *    [&vectorInput]() *    { *       auto vectorSorted = vectorInput; *       std::sort(vectorSorted.begin(), vectorSorted.end()); *       return vectorSorted; *    }, *    1000,   // Measured calls. *    100);   // Warm-up calls. * * // This measures copying, allocation, and sorting together. * std::cout << "Mean: " << resultSort.mean() << " ns\n"; * std::cout << "Minimum: " << resultSort.min_time() << " ns\n"; * std::cout << "Maximum: " << resultSort.max_time() << " ns\n"; * @endcode * * ---------------------------------------------------------------------------- * @par Example: convert a result into named arguments * @code{.cpp} * // Uses resultSort from the preceding example. * gd::benchmark benchmarkSort("Copy and sort");                        // The object only holds a name. * auto argumentsResult = gd::benchmark::to_arguments_s(resultSort);   // Static, no object needed. * * std::cout << benchmarkSort.m_stringName << ": " *           << argumentsResult["Mean (ns)"].as_double() << " ns\n"; * * // Or format the result directly as text, here with nanoseconds as unit. * std::cout << gd::benchmark::to_string_s(resultSort, "ns"); * @endcode
+/** ---------------------------------------------------------------------------
+ * @brief Measures execution time for a function or lambda over repeated calls.
  *
- * ---------------------------------------------------------------------------- * @par Example: measure a cold run after flushing the cache
+ * run_s() first executes untimed warm-up calls, then measures each requested
+ * iteration using std::chrono::steady_clock. It returns timing
+ * statistics without retaining the result in a benchmark object.
+ *
+ * Three entry points share one implementation, measure_s():
+ * - run_s(): warm run, no setup and no flush.
+ * - run_cold_s(): like run_s(), but a flusher evicts cache before every sample.
+ * - run_prepared_s(): a setup callable runs before every sample, with an
+ *   optional flusher. Use it when the measured call changes its own input.
+ *
+ * The callable must accept no arguments. Capture any required inputs in a
+ * lambda. Both void-returning and value-returning callables are supported.
+ * Returned values are passed to do_not_optimize_s(); they are not included
+ * in the benchmark result.
+ *
+ * @par Iterations and warm-up
+ * The default run performs 100 warm-up calls followed by 1000 measured calls.
+ * Supply at least one measured iteration; zero iterations does not produce
+ * meaningful minimum and maximum values.
+ *
+ * Warm-up calls invoke the same callable and can change captured state.
+ * Exceptions from the callable propagate to the caller.
+ *
+ * @par Result fields
+ * All duration values are expressed in nanoseconds:
+ * - m_uIterations: number of measured calls, excluding warm-up calls.
+ * - m_dMedian: median measured execution time.
+ * - m_dP95: 95th percentile measured execution time, using the nearest-rank method.
+ * - m_dMean: average measured execution time.
+ * - m_dMinTime: fastest measured iteration.
+ * - m_dMaxTime: slowest measured iteration.
+ * - m_dStandardDeviation: sample standard deviation; zero for one iteration.
+ * - m_dTotalDurationNs: sum of the measured durations. Warm-up, setup and
+ *   flush time are not included.
+ *
+ * Each field has an accessor: iterations(), median(), p95(), mean(), min_time(),
+ * max_time(), standard_deviation() and total_duration().
+ *
+ * @par Reporting
+ * The run functions and the conversion functions are static and do not
+ * require a benchmark object.
+ * A benchmark object optionally stores a name in m_stringName.
+ * The name is not automatically attached to results or printed.
+ *
+ * to_arguments_s() and to_arguments_print_s() are static methods that
+ * convert a result into gd::argument::arguments. Both currently produce
+ * the same descriptive keys, such as "Iterations" and "Mean (ns)".
+ *
+ * @par Measurement considerations
+ * Use an optimized build and compare runs under similar conditions.
+ * Very short operations may be dominated by timer overhead; consider doing
+ * several operations inside each measured call.
+ *
+ * do_not_optimize_s() is a best-effort optimization barrier. Its effectiveness
+ * depends on the compiler; the current MSVC implementation does not provide
+ * a strong compiler barrier. Inspect optimized code for critical measurements.
+ *
+ * ----------------------------------------------------------------------------
+ * @par Example: measure copying and sorting a small collection
+ * @code{.cpp}
+ * #include <algorithm>
+ * #include <iostream>
+ * #include <vector>
+ * #include "gd_benchmark.h"
+ *
+ * const std::vector<int> vectorInput{ 9, 3, 7, 1, 5 };
+ *
+ * const auto resultSort = gd::benchmark::run_s(
+ *    [&vectorInput]()
+ *    {
+ *       auto vectorSorted = vectorInput;
+ *       std::sort(vectorSorted.begin(), vectorSorted.end());
+ *       return vectorSorted;
+ *    },
+ *    1000,   // Measured calls.
+ *    100);   // Warm-up calls.
+ *
+ * // This measures copying, allocation, and sorting together.
+ * std::cout << "Mean: " << resultSort.mean() << " ns\n";
+ * std::cout << "Minimum: " << resultSort.min_time() << " ns\n";
+ * std::cout << "Maximum: " << resultSort.max_time() << " ns\n";
+ * @endcode
+ *
+ * ----------------------------------------------------------------------------
+ * @par Example: convert a result into named arguments
+ * @code{.cpp}
+ * // Uses resultSort from the preceding example.
+ * gd::benchmark benchmarkSort("Copy and sort");                        // The object only holds a name.
+ * auto argumentsResult = gd::benchmark::to_arguments_s(resultSort);   // Static, no object needed.
+ *
+ * std::cout << benchmarkSort.m_stringName << ": "
+ *           << argumentsResult["Mean (ns)"].as_double() << " ns\n";
+ *
+ * // Or format the result directly as text, here with nanoseconds as unit.
+ * std::cout << gd::benchmark::to_string_s(resultSort, "ns");
+ * @endcode
+ *
+ * ----------------------------------------------------------------------------
+ * @par Example: measure a cold run after flushing the cache
  * @code{.cpp}
  * #include <algorithm>
  * #include <iostream>
@@ -82,7 +175,8 @@ _GD_BEGIN
  * std::cout << "Maximum: " << resultCold.max_time() << " ns\n";
  * @endcode
  *
- * ----------------------------------------------------------------------------
+ * ----------------------------------------------------------------------------
+
  * @par Example: flush only the data under test, or part of a cache level
  * @code{.cpp}
  * // Evict just the input buffer with clflush (x86 only). Everything else stays warm.
@@ -161,7 +255,9 @@ _GD_BEGIN
  *       In the prepared example the copy in setup_ is not measured, only the sort is.
  *       Pin the thread to one core so the flush and the measured call hit the same caches.
  *
- * @CLASS [tag: benchmark, timing, performance] [pattern: utility] [name: benchmark] [summary: measures callable execution time and reports statistics] */class benchmark
+ * @CLASS [tag: benchmark, timing, performance] [pattern: utility] [name: benchmark] [summary: measures callable execution time and reports statistics]
+ */
+class benchmark
 {
 public:
    /// @API [tag: types] [description: The result of a benchmark run, containing statistics about the execution time.] [jump: result__]
