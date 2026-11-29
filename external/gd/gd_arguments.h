@@ -714,10 +714,31 @@ public:
       }
    
       // Assignment operator - only pays cost when actually assigning
+      argument_proxy& operator=(const argument_proxy& value_) {
+         return operator=(value_.get_argument());
+      }
+
+      argument_proxy& operator=(argument value_) {
+         if(m_pPosition) { m_parguments->set(m_pPosition, value_); }
+         else if( m_stringName.empty() == false) { m_parguments->append_argument(m_stringName, value_); }
+         return *this;
+      }
+
+      argument_proxy& operator=(gd::variant_view value_) {
+         if(m_pPosition) { m_parguments->set(m_pPosition, value_); }
+         else if( m_stringName.empty() == false) { m_parguments->append_argument(m_stringName, value_); }
+         return *this;
+      }
+
+      argument_proxy& operator=(gd::variant value_) {
+         gd::variant_view variantValue(value_);
+         return operator=(variantValue);
+      }
+
       template<typename TYPE>
       argument_proxy& operator=(TYPE&& value_) {
          if(m_pPosition) { m_parguments->set(m_pPosition, argument(std::forward<TYPE>(value_))); } // Update existing - find is already done
-         else if( m_stringName.empty() == false) { m_parguments->append(m_stringName, std::forward<TYPE>(value_)); } // Append new - only happens on first assignment
+         else if( m_stringName.empty() == false) { m_parguments->append_argument(m_stringName, argument(std::forward<TYPE>(value_))); } // Append new - only happens on first assignment
          return *this;
       }
 

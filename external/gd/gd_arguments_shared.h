@@ -729,10 +729,31 @@ public:
       }
 
       // Assignment operator - only pays cost when actually assigning
+      argument_proxy& operator=(const argument_proxy& value_) {
+         return operator=(value_.get_argument());
+      }
+
+      argument_proxy& operator=(argument value_) {
+         if(m_pPosition) { m_parguments->set(m_pPosition, value_.as_variant_view()); }
+         else if( m_stringName.empty() == false) { m_parguments->append_argument(m_stringName, value_); }
+         return *this;
+      }
+
+      argument_proxy& operator=(gd::variant_view value_) {
+         if(m_pPosition) { m_parguments->set(m_pPosition, value_); }
+         else if( m_stringName.empty() == false) { m_parguments->append_argument(m_stringName, value_); }
+         return *this;
+      }
+
+      argument_proxy& operator=(gd::variant value_) {
+         gd::variant_view variantValue(value_);
+         return operator=(variantValue);
+      }
+
       template<typename T>
       argument_proxy& operator=(T&& value_) {
-         if(m_pPosition) { m_parguments->set(m_pPosition, gd::variant_view(std::forward<T>(value_))); } // Update existing - find is already done
-         else if( m_stringName.empty() == false) { m_parguments->append(m_stringName, std::forward<T>(value_)); } // Append new - only happens on first assignment
+         if(m_pPosition) { m_parguments->set(m_pPosition, argument(std::forward<T>(value_))); } // Update existing - find is already done
+         else if( m_stringName.empty() == false) { m_parguments->append_argument(m_stringName, argument(std::forward<T>(value_))); } // Append new - only happens on first assignment
          return *this;
       }
 
