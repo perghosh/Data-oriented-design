@@ -116,7 +116,7 @@ public:
 private:
    void validate_key(std::string_view stringKey) const;
 
-   ARGUMENTS m_arguments;
+   ARGUMENTS m_arguments;  ///< Arguments passed to the operation
 };
 
 template <typename ARGUMENTS, typename KEY_POLICY>
