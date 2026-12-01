@@ -2546,7 +2546,8 @@ bool arguments::reserve(uint64_t uCount)
 {                                                                                                  assert( (uCount % 4) == 0 );
 #ifndef NDEBUG
    auto uTotalBufferSize_d = buffer_buffer_size();                                                 
-   assert( uTotalBufferSize_d == 0 || (uTotalBufferSize_d + sizeof( buffer )) % 64 == 0);
+   assert( uTotalBufferSize_d == 0 || m_pbuffer->is_borrowed() ||
+      (uTotalBufferSize_d + sizeof( buffer )) % 64 == 0);
 #endif
 
    if( uCount > buffer_buffer_size() )

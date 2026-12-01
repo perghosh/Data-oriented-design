@@ -4,6 +4,7 @@
 
 #include "gd/gd_utf8.h"
 #include "gd/gd_arguments.h"
+#include "gd/gd_arguments_shared.h"
 #include "gd/gd_file.h"
 #include "gd/gd_variant.h"
 #include "gd/gd_variant_arg.h"
@@ -33,6 +34,25 @@ TEST_CASE( "[arguments] local buffer avoids allocation until capacity is exceede
    std::string stringLargeValue(128, 'x');
    argumentsLocal.append("large", stringLargeValue);
    REQUIRE(argumentsLocal.is_owner() == true);
+   REQUIRE(argumentsLocal.buffer_data() != pBufferInitial);
+   REQUIRE(argumentsLocal["number"].as_int() == 42);
+   REQUIRE(argumentsLocal["large"].as_string() == stringLargeValue);
+}
+
+TEST_CASE( "[arguments] shared local buffer grows to owned storage", "[arguments]" )
+{
+   gd::argument::shared::arguments_local<64> argumentsLocal;
+   auto* pBufferInitial = argumentsLocal.buffer_data();
+   REQUIRE(argumentsLocal.buffer_buffer_size() == 64);
+   REQUIRE(argumentsLocal.m_pbuffer->is_borrowed() == true);
+
+   argumentsLocal.append("number", 42);
+   REQUIRE(argumentsLocal.buffer_data() == pBufferInitial);
+   REQUIRE(argumentsLocal.m_pbuffer->is_borrowed() == true);
+
+   std::string stringLargeValue(128, 'x');
+   argumentsLocal.append("large", stringLargeValue);
+   REQUIRE(argumentsLocal.m_pbuffer->is_borrowed() == false);
    REQUIRE(argumentsLocal.buffer_data() != pBufferInitial);
    REQUIRE(argumentsLocal["number"].as_int() == 42);
    REQUIRE(argumentsLocal["large"].as_string() == stringLargeValue);

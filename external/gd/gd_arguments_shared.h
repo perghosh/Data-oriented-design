@@ -1784,6 +1784,46 @@ public:
 
 };
 
+/// Raw byte storage for arguments_local, declared before arguments_local's arguments base.
+template<std::size_t uCapacity>
+struct arguments_storage
+{
+   alignas(arguments::buffer) std::byte m_byteBuffer[sizeof(arguments::buffer) + uCapacity];
+};
+
+/** ===========================================================================
+ * @brief Shared arguments container that carries its initial buffer inside the object.
+ *
+ * The capacity is measured in argument payload bytes. The inline buffer stores its shared buffer
+ * header before the payload and is used without a heap allocation until its capacity is exceeded.
+ * The container then grows to owned heap storage. Since the initial buffer points into this object,
+ * copying or moving arguments_local is disabled.
+ *
+ * @tparam uCapacity Number of payload bytes available in the inline buffer.
+ *
+ * @par Example
+ * @code{.cpp}
+ * gd::argument::shared::arguments_local<256> argumentsLocal;
+ * argumentsLocal.append("name", 42);
+ * call_method(argumentsLocal); // takes gd::argument::shared::arguments&
+ * @endcode
+ *
+ * @CLASS [tag: arguments, buffer] [pattern: decorator] [summary: shared arguments with its own inline buffer] [name: arguments_local]
+ */
+template<std::size_t uCapacity>
+class arguments_local : private arguments_storage<uCapacity>, public arguments
+{
+   static_assert(uCapacity > 0 && sizeof(arguments::buffer) + uCapacity <= 0xFFFFFFFFu, "arguments buffer capacity must fit in unsigned int");
+public:
+   arguments_local()
+      : arguments(reinterpret_cast<arguments::pointer>(this->m_byteBuffer), static_cast<unsigned int>(sizeof(arguments::buffer) + uCapacity)) {}
+   arguments_local(const arguments_local&) = delete;
+   arguments_local& operator=(const arguments_local&) = delete;
+   arguments_local(arguments_local&&) = delete;
+   arguments_local& operator=(arguments_local&&) = delete;
+   ~arguments_local() = default;
+};
+
 // ## constructor -------------------------------------------------------------
 
 
