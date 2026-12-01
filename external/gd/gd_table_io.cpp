@@ -957,9 +957,11 @@ void to_string_s(const TABLE& table, const gd::argument::arguments& argumentOpti
  * @param argumentOption.nr if true value then print row numbers
  * @param argumentOption.max_column_width if set value then prite elipsis if size is above
  * @param argumentOption.verbose if true then try to fit as much as possible
+ * @param argumentOption.frame four characters defining horizontal line, intersection, vertical line, and corner
  * @param stringOut string getting generated string with database data
  * @param pvectorRow optional zero-based table row indices, printed in supplied order including duplicates; empty means no data rows
  * @throws std::out_of_range if uBegin exceeds the selection size or a printed row index is outside the table
+ * @throws std::invalid_argument if the supplied widths or row values do not match the table columns
 */
 template <typename TABLE>
 void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vector<unsigned> vectorWidth, const gd::argument::arguments& argumentOption, std::string& stringOut, const std::vector<uint64_t>* pvectorRow = nullptr )
@@ -969,8 +971,34 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
    if( pvectorRow != nullptr )
    {
       // verify that the selection is valid, and limit uCount to the remaining selection
-      if (uBegin > pvectorRow->size()) { assert(false); throw std::out_of_range("Row selection start is outside the selection"); }
+      if( uBegin > pvectorRow->size() ) { throw std::out_of_range("Row selection start is outside the selection"); }
       uCount = std::min( uCount, static_cast<uint64_t>( pvectorRow->size() ) - uBegin );
+   }
+   else
+   {
+      const uint64_t uRowCount = table.get_row_count();
+      if( uBegin > uRowCount ) { throw std::out_of_range("Row start is outside the table"); }
+      uCount = std::min( uCount, uRowCount - uBegin );
+   }
+
+   char piFrame[] = {'-', '+', '|', '+' };
+   constexpr int CHAR_LINE = 0;
+   constexpr int CHAR_PLUS = 1;
+   constexpr int CHAR_PIPE = 2;
+   constexpr int CHAR_CORNER = 3;
+
+   const char* piDraw = piFrame;
+
+   if( argumentOption["frame"].is_string() == true )
+   {
+      auto stringFrame = argumentOption["frame"].as_string_view();
+      if( stringFrame.length() >= 4 )
+      {
+         piFrame[CHAR_LINE] = stringFrame[0];
+         piFrame[CHAR_PLUS] = stringFrame[1];
+         piFrame[CHAR_PIPE] = stringFrame[2];
+         piFrame[CHAR_CORNER] = stringFrame[3];
+      }
    }
 
    unsigned uMax = (unsigned)-1;                // max column width
@@ -998,6 +1026,12 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
       vectorWidth.insert( vectorWidth.begin(), uLength);
    }
 
+   if( vectorWidth.empty() == true ) { return; }
+   if( vectorWidth.size() != table.get_column_count() + static_cast<size_t>(bNr) )
+   {
+      throw std::invalid_argument("Column width count does not match the table");
+   }
+
    // ## calculate total length needed for each row in characters
    unsigned uTotalLength = std::accumulate( std::begin(vectorWidth), std::end(vectorWidth), 0u );
    uTotalLength += 2 * (sizeof(" |") - 1);
@@ -1006,16 +1040,17 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
 
    // ## Generate line divider
    // ### Create a line with total length
-   stringLineDivide += '+';
-   stringLineDivide.insert( stringLineDivide.end(), uTotalLength - 2, '-' );
-   stringLineDivide.append( std::string_view{"+\n"});
+   stringLineDivide += piDraw[CHAR_CORNER];
+   stringLineDivide.insert( stringLineDivide.end(), uTotalLength - 2, piDraw[CHAR_LINE] );
+   stringLineDivide += piDraw[CHAR_CORNER];
+   stringLineDivide += '\n';
 
    // ### Place markers for each column
    unsigned uOffset = 2;                                                       // start at position two beqause first characters on row is "+-"
    for( auto it : vectorWidth )
    {
       uOffset += (it + 1);                                                     // add width of the column
-      if( uOffset < stringLineDivide.length() ) stringLineDivide[uOffset] = '+';// set column marker `+` if not the last ending marker
+      if( uOffset < stringLineDivide.length() ) stringLineDivide[uOffset] = piDraw[CHAR_PLUS];// set column marker `+` if not the last ending marker
       uOffset += 2;                                                            // move offset to next column
    }
 
@@ -1093,7 +1128,8 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
          throw std::out_of_range( "Selected row is outside the table" );
       }
 
-      stringResult += "| ";
+      stringResult += piDraw[CHAR_PIPE];
+      stringResult += ' ';
 
       vectorValue.clear();
       table.row_get_variant_view( uRow, vectorValue );
@@ -1101,11 +1137,19 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
       if( bNr == true ) vectorValue.insert( vectorValue.begin(), uRow );
 
       unsigned uColumn = 0;
-                                                                                                   assert( vectorValue.size() == vectorWidth.size());
+      if( vectorValue.size() != vectorWidth.size() )
+      {
+         throw std::invalid_argument("Row value count does not match the table widths");
+      }
       auto itWidth = std::begin( vectorWidth );
       for( auto it = std::begin( vectorValue ), itEnd = std::end( vectorValue ); it < itEnd; it++, itWidth++ )
       {
-         if( uColumn > 0 ) stringResult.append(std::string_view{" | "});                           // add ` | ` to separate columns
+         if( uColumn > 0 )
+         {
+            stringResult += ' ';
+            stringResult += piDraw[CHAR_PIPE];                                // add ` | ` to separate columns
+            stringResult += ' ';
+         }
          auto value_ = *it;
 
          if( value_.is_null() == true )
@@ -1142,7 +1186,9 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
          uColumn++;
       }
 
-      stringResult.append( std::string_view{" |\n"});
+      stringResult += ' ';
+      stringResult += piDraw[CHAR_PIPE];
+      stringResult += '\n';
    }
 
    stringResult += stringLineDivide;                                           // add divide line
