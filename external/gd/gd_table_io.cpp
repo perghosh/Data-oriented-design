@@ -1128,7 +1128,7 @@ void to_string_s( const TABLE& table, uint64_t uBegin, uint64_t uCount, std::vec
          throw std::out_of_range( "Selected row is outside the table" );
       }
 
-      stringResult += piDraw[CHAR_PIPE];
+      stringResult += piDraw[CHAR_PIPE];                                      // add leading pipe for the row
       stringResult += ' ';
 
       vectorValue.clear();
