@@ -251,6 +251,7 @@ std::pair<bool, std::string> FILES_Harvest_g( const std::string& stringPath, con
 
 std::pair<bool, std::string> FILES_Harvest_g(const gd::argument::arguments& arguments_, gd::table::dto::table* ptable_ )
 {                                                                                                  assert( ptable_ != nullptr );
+bool bIncludeHidden = false;
    std::string stringPath = arguments_["path"].get_string();
    std::string stringWildcard = arguments_["wildcard"].get_string();
    unsigned uDepth = arguments_["depth"].get_uint();
@@ -326,6 +327,13 @@ std::pair<bool, std::string> FILES_Harvest_g(const gd::argument::arguments& argu
       {
          if( it.is_directory() == true )                                      // is file directory
          {
+            // ## Check if folder is hidded (starts with .) and if so skip it if bIncludeHidden is false
+            if(bIncludeHidden == false)
+            {
+               std::filesystem::path pathCheck(it);
+               if(pathCheck.filename().string().starts_with(".") == true) { continue; } // skip hidden folder{ }
+            }
+
             // ## Check if we should ignore this directory based on application state and ignore patterns
 
             if( papplication_g->IsState( CApplication::eApplicationStateCheckIgnoreFolder ) == true )

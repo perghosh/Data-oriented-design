@@ -20,6 +20,17 @@ std::string GetDataFolder()
    return FOLDER_GetRoot_g("target/TOOLS/FileCleaner/tests/data");
 }
 
+TEST_CASE( "[utf8] wildcard matches trailing star", "[utf8]" )
+{
+   const std::string_view stringFileName = "CMakeLists.txt";
+   const std::string_view stringPattern = "CMak*";
+
+   REQUIRE( gd::ascii::strcmp( stringFileName, stringPattern, gd::utf8::tag_wildcard{} ) == true );
+   REQUIRE( gd::ascii::strcmp( stringFileName.data(), stringPattern.data(), gd::utf8::tag_wildcard{} ) == 0 );
+   REQUIRE( gd::ascii::strcmp( std::string_view{"TEST_Arguments.cpp"}, std::string_view{"TEST_*"},
+      gd::utf8::tag_wildcard{} ) == true );
+}
+
 TEST_CASE( "[arguments] local buffer avoids allocation until capacity is exceeded", "[arguments]" )
 {
    gd::argument::arguments_local<64> argumentsLocal;
