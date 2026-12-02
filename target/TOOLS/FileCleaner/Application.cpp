@@ -2349,6 +2349,12 @@ void CApplication::Prepare_s(gd::cli::options& optionsApplication)
    optionsApplication.add({ "hyperlink-ps", "Special for powershell"});
    optionsApplication.add_flag_or_option({ "detail", "Set detail level on information presented to user. levels are basic, standard, extended, full or 0,1,2,3. If detail set as flag then standard is used." });
 
+   optionsApplication.add({ "scope-segment", "In recursive search, start from the specified scope that matches file name based on filter" });
+   optionsApplication.add({ "scope-filter", "In recursive search, start from the specified scope that matches file name based on filter" });
+   optionsApplication.add({ "scope-pattern", "In recursive search find pattern in file content" });
+   optionsApplication.add({ "scope-rpattern", "Use a **regular expression pattern** to search for more complex text matches within file content." });
+   optionsApplication.add({ "scope-depth", "Only search up to the specified depth for scope in recursive search" });
+
    {  // ## `count` command, copies file from source to target
       gd::cli::options optionsCommand( 0, "count", "Count patterns or lines and segments in selected files" );
       optionsCommand.add({ "filter", "Filter to apply (wildcard file name matching). If empty, all found text files are counted" });
