@@ -2462,6 +2462,7 @@ void CApplication::Prepare_s(gd::cli::options& optionsApplication)
       optionsCommand.add({ "rule", "Define **rules for what actions to perform** on found matches. This could include formatting, outputting, or further processing."});
       optionsCommand.add({ "script", "Execute an **external script file** for advanced and custom processing of search results. Ideal for complex automation." });
       optionsCommand.add({ "max", "Set the **maximum number of results** to return. Use this to limit output and improve performance for large searches."});
+      optionsCommand.add({ "max-output-size", "Set the **maximum output size** to return. Use this to limit the amount of data returned to not bloat llm chats etc." });
       optionsCommand.add({ "width", "Width for output" });
       optionsCommand.add_flag({ "quiet", "Hides filepositions in output" });
       optionsCommand.add_flag({ "R", "Enable **recursive search** in subfolders. Sets the recursion depth to 16, ensuring a thorough scan of all subdirectories." });
@@ -2510,6 +2511,7 @@ void CApplication::Prepare_s(gd::cli::options& optionsApplication)
       optionsCommand.add({ "expression", 'e', "Provide an **inline script expression** for advanced customization of search results. This enables non-standard functionality and complex processing." });
       optionsCommand.add({ "script", "Execute an **external script file** for advanced and custom processing of matched rows. Ideal for complex automation tasks." });
       optionsCommand.add({ "max", "**Maximum results** to return. Limits the number of matching lines output to improve performance in large searches." });
+      optionsCommand.add({ "max-output-size", "Set the **maximum output size** to return. Use this to limit the amount of data returned to not bloat llm chats etc." });
       optionsCommand.add({ "segment", "Limit the search to specific **types of code segments**, such as `code`, `comment`, `string`, or `all`. This refines the search to relevant parts of the file." });
       optionsCommand.add_flag( {"R", "Enable **recursive scanning** of all subfolders. Sets the recursion depth to 16, ensuring a thorough search of subdirectories."} );
       optionsCommand.add_flag( {"match-all", "Require **all specified patterns** to match within the same row for it to be included in the results."} );

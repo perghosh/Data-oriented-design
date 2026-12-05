@@ -268,7 +268,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
    }
 
    gd::argument::arguments argumentsPrint({ {"pattern-count", (unsigned)uSearchPatternCount} });
-   argumentsPrint.append( options_.get_arguments(), {"max", "vs", "output", "context", "script", "hyperlink", "hyperlink-ps", "llm"});
+   argumentsPrint.append( options_.get_arguments(), {"max", "max-output-size", "vs", "output", "context", "script", "hyperlink", "hyperlink-ps", "llm"});
    result_ = ListPrintLine_g(pdocument, argumentsPrint ); // print the result table
 
 
@@ -416,6 +416,10 @@ std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument
       if(uMaxRowCount < tableResultLineList.size()) { tableResultLineList.row_set_count(uMaxRowCount); }
    }
 
+   std::size_t uMaxOutputSize = 0; // variable to hold the maximum output size, if specified
+   if(argumentsPrint.exists("max-output-size") == true) { uMaxOutputSize = argumentsPrint["max-output-size"].as_uint64(); }
+
+
    if( argumentsPrint.exists_any( { "hyperlink", "hyperlink-ps" }) == true )
    {
       CDocument::TABLE_MakeHyperlink_s(tableResultLineList, argumentsPrint);     // format file names as hyperlinks in the result table
@@ -469,6 +473,12 @@ std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument
          gd::table::dto::table table_(0, { {"rstring", 0, "line"} }, gd::table::tag_prepare{});
          table_.plant(tableResultLineList, "line", 0, tableResultLineList.get_row_count() ); // plant the table into the result table
          stringCliTable = gd::table::to_string(table_, gd::table::tag_io_raw{});
+         std::size_t uContentSize = stringCliTable.size();
+         if(uMaxOutputSize > 0 && uContentSize > uMaxOutputSize)
+         {
+            stringCliTable = stringCliTable.substr(0, uMaxOutputSize);
+            stringCliTable += "\nmaximum output size reached";
+         }
          pdocument->MESSAGE_Display(stringCliTable, { array_, {{"color", "line"}}, gd::types::tag_view{} });
          stringCliTable.clear();
       }
@@ -478,6 +488,7 @@ std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument
          bLLM = argumentsPrint.exists("llm") == true && argumentsPrint["llm"].is_true() == true; // check if llm is specified
          if(bLLM == true)                                                     // if llm is specified, then print the line and context without color formatting
          {
+            std::size_t uContentSize = 0;
             for(auto itRow : tableResultLineList)
             {
                std::string stringLine = itRow.cell_get_variant_view("line").as_string(); // get the line text
@@ -495,6 +506,12 @@ std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument
                }
 
                pdocument->MESSAGE_Display(stringContext);
+               uContentSize += stringLine.size() + stringContext.size();
+               if(uMaxOutputSize > 0 && uContentSize > uMaxOutputSize) 
+               {                                                              // if the output size exceeds the maximum, break the loop
+                  pdocument->MESSAGE_Display("\nmaximum output size reached");
+                  break; 
+               } 
             }
          }
          else

@@ -192,7 +192,7 @@ std::pair<bool, std::string> Find_g(gd::cli::options* poptionsFind, CDocument* p
          argumentsPrint.append( options_.get_arguments(), {"context", "keys", "header", "footer", "brief", "width", "quiet", "llm"});
          if( options_.exists("llm-output") == true ) argumentsPrint.append("llm", true);
          if( options_.exists("kv-where") == true ) argumentsPrint.append("where", options_["kv-where"].as_string_view()); // if kv-where is set, add it to the print arguments
-         result_ = FindPrintKeyValue_g(pdocument, &argumentsPrint);                             // Print the key-value pairs found in the files
+         result_ = FindPrintKeyValue_g(pdocument, &argumentsPrint);            // Print the key-value pairs found in the files
          if( result_.first == false ) return result_;                          // if print failed, return the error
 
 #ifdef _WIN32
@@ -224,7 +224,7 @@ std::pair<bool, std::string> Find_g(gd::cli::options* poptionsFind, CDocument* p
       else if( bPrint == false || (options_.exists("print") == true || options_.exists("vs") == true ))
       {
          gd::argument::shared::arguments argumentsPrint({ { "pattern-count", uint64_t(2u) } }); // hardcode pattern count to 2 for printing results and allways print patterns
-         argumentsPrint.append( options_.get_arguments(), { "hyperlink", "hyperlink-ps", "llm", "llm-output" });
+         argumentsPrint.append( options_.get_arguments(), { "hyperlink", "hyperlink-ps", "llm", "llm-output", "max-output-size" });
          if( options_.exists("context") == true ) argumentsPrint.append("context", options_["context"].as_string_view()); // if context is set, add it to the print arguments
 
          // check if vs flag is set, if so then print to Visual Studio output
@@ -684,8 +684,7 @@ std::pair<bool, std::string> ReadSnippet_g( const std::vector<std::string>& vect
  *         - `std::string`: An empty string on success, or an error message on failure.
  */
 std::pair<bool, std::string> FindPrint_g(CDocument* pdocument, const gd::argument::shared::arguments& argumentsPrint)
-{
-   assert(pdocument != nullptr);
+{                                                                                                  assert(pdocument != nullptr);
    std::array<std::byte, 64> array_; // array to hold the color codes for the output
    std::string stringCliTable; // string to hold the CLI table output
    size_t uSearchPatternCount = argumentsPrint.get_argument<uint64_t>("pattern-count", 1u); // count of patterns to search for
@@ -725,6 +724,9 @@ std::pair<bool, std::string> FindPrint_g(CDocument* pdocument, const gd::argumen
    }
    if(argumentsPrint.exists("llm-output")) { SHARED_TransformTableForLLMPretrain_g(&tableResultLineList, pdocument); }
 
+   std::size_t uMaxOutputSize = 0; // variable to hold the maximum output size, if specified
+   if(argumentsPrint.exists("max-output-size") == true) { uMaxOutputSize = argumentsPrint["max-output-size"].as_uint64(); }
+
    auto uRowCount = tableResultLineList.get_row_count(); // get the number of rows in the result table
 
    if(iContextCount == 0)
@@ -740,15 +742,16 @@ std::pair<bool, std::string> FindPrint_g(CDocument* pdocument, const gd::argumen
    {
       // ## Print the "line" with context
       bLLM = argumentsPrint.exists("llm") == true && argumentsPrint["llm"].is_true() == true; // check if llm is specified
-      if(bLLM == true)                                                     // if llm is specified, then print the line and context without color formatting
+      if(bLLM == true)                                                        // if llm is specified, then print the line and context without color formatting
       {
+         std::size_t uContentSize = 0;
          for(auto itRow : tableResultLineList)
          {
             std::string stringLine = itRow.cell_get_variant_view("line").as_string(); // get the line text
             pdocument->MESSAGE_Display(stringLine);
 
             std::string stringContext = itRow.cell_get_variant_view("context").as_string(); // get the context code
-            gd::utf8::indent(stringContext, " ");                            // indent the context code by 3 spaces
+            gd::utf8::indent(stringContext, " ");                             // indent the context code by 3 spaces
 
             // ## mark the line with that has the matched pattern
 
@@ -762,6 +765,12 @@ std::pair<bool, std::string> FindPrint_g(CDocument* pdocument, const gd::argumen
             }
 
             pdocument->MESSAGE_Display(stringContext);
+            uContentSize += stringLine.size() + stringContext.size();
+            if(uMaxOutputSize > 0 && uContentSize > uMaxOutputSize)
+            {                                                                 // if the output size exceeds the maximum, break the loop
+               pdocument->MESSAGE_Display("\nmaximum output size reached");
+               break;
+            }
          }
       }
       else

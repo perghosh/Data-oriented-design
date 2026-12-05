@@ -26,7 +26,9 @@ Required:
 
 Options:
   -R                     Search subfolders. Without it only the top folder is searched
+  --recursive N          Limit recursive depth (default 16)
   --max N                Max matches returned. Always set it, e.g. 50
+  --max-output-size N    Max output character count 
   --context N            Also show N lines after each match
   --context S,N          Show N lines starting at offset S from the match. Negative S starts before it: --context -2,5
   --segment <type>       code (default, skips comments and strings) | comment | string | all
@@ -61,7 +63,9 @@ Required:
 
 Options:
   -R                     Search subfolders. Without it only the top folder is searched
+  --recursive N          Limit recursive depth (default 16)
   --max N                Max matches returned. Always set it, e.g. 20
+  --max-output-size N    Max output character count 
   --context N            Also show N lines around each match
   --segment <type>       code (default, skips comments and strings) | comment | string
   --ignore "a;b"         Skip folders with these names
@@ -126,6 +130,7 @@ Arguments:
 
 Flags:
   -R                  Search all subfolders (depth 16)
+  --recursive N       Limit recursive depth (default 16)
   --match-all         All patterns must match in the same line
   --icase             Ignore case
   --word              Match whole words only
