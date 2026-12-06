@@ -228,6 +228,9 @@ struct runtime
    template<typename TYPE>
    TYPE* get_global_as(const std::string_view& stringName) const;
 
+   /// Validates the internal state of the runtime
+   std::pair<bool, std::string> validate() const;
+
 /** \name DEBUG
 *///@{
    std::string dump() const;

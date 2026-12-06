@@ -114,6 +114,33 @@ bool runtime::find_value(const std::string_view& stringName, value::variant_t* p
    return bFound;
 }
 
+/// @brief validate method groups, returns true with empty string when every group is sorted by name,
+/// otherwise false with a description of the first problem found
+std::pair<bool, std::string> runtime::validate() const
+{
+   std::pair<bool, std::string> result_{ true, "" }; // result pair, true if valid, false if not valid
+
+   for(size_t uGroup = 0; uGroup < m_vectorMethod.size(); ++uGroup)
+   {
+      const auto& tupleMethod_ = m_vectorMethod[uGroup]; // get the method group tuple
+      const unsigned uCount = std::get<0>(tupleMethod_); // get the method count
+      const method* pMethods = std::get<1>(tupleMethod_); // get the pointer to the first method in the group
+      const std::string& stringNamespace = std::get<2>(tupleMethod_); //
+
+      // ## check if the methods in the group are sorted by name and have no duplicates
+      for(unsigned u = 1; result_.first == true && u < uCount; ++u)
+      {
+         const std::string_view stringPrevious(pMethods[u - 1].name());
+         const std::string_view stringCurrent(pMethods[u].name());
+
+         if(stringCurrent < stringPrevious) { result_ = { false, "group '" + stringNamespace + "' is not sorted: '" + std::string(stringPrevious) + "' (" + std::to_string(u - 1) + ") precedes '" + std::string(stringCurrent) + "' (" + std::to_string(u) + ")" }; }
+         if(stringPrevious == stringCurrent) { result_ = { false, "group '" + stringNamespace + "' contains duplicate method '" + std::string(stringCurrent) + "' at index " + std::to_string(u) }; }
+      }
+   }
+
+   return result_; // all method groups are sorted correctly
+}
+
 /// @brief dump the runtime variables as a string for debugging purposes 
 std::string runtime::dump() const
 {
