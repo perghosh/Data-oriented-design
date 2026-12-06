@@ -282,11 +282,24 @@ endif()
 
 set( USE_TEST_ ON )
 if( USE_TEST_ )
+   set(TEST_NAME_ "PLAY_preprocessor")
+   add_executable(${TEST_NAME_}
+      ${GD_SOURCES_ALL} ${SOURCE_PLAYGROUND_}
+
+      "main.cpp" ${external_gd_core} ${external_catch2}
+      "${TEST_NAME_}.cpp"
+   )
+   target_include_directories(${TEST_NAME_} PRIVATE ${CMAKE_SOURCE_DIR}/external)
+   target_compile_definitions(${TEST_NAME_} PRIVATE CATCH_AMALGAMATED_CUSTOM_MAIN _CRT_SECURE_NO_WARNINGS)
+endif()
+
+set( USE_TEST_ ON )
+if( USE_TEST_ )
    set(TEST_NAME_ "PLAY_benchmark")
    add_executable(${TEST_NAME_}
       ${GD_SOURCES_ALL} ${SOURCE_PLAYGROUND_}
-   
-      "main.cpp" ${external_gd_core} ${external_catch2} 
+
+      "main.cpp" ${external_gd_core} ${external_catch2}
       "${TEST_NAME_}.cpp"
    )
    target_include_directories(${TEST_NAME_} PRIVATE ${CMAKE_SOURCE_DIR}/external)
@@ -339,6 +352,37 @@ if( USE_TEST_ )
          $<$<CONFIG:Release>:/Oy>
          $<$<CONFIG:Release>:/GL>
          $<$<CONFIG:Release>:/Gy>
+         $<$<CONFIG:Release>:/fp:fast>
+         $<$<CONFIG:Release>:/DNDEBUG>
+      )
+
+      target_link_options(${TEST_NAME_} PRIVATE
+         $<$<CONFIG:Release>:/LTCG>
+         $<$<CONFIG:Release>:/OPT:REF>
+         $<$<CONFIG:Release>:/OPT:ICF>
+         $<$<CONFIG:Release>:/INCREMENTAL:NO>
+      )
+   endif()
+endif()
+
+set( USE_TEST_ ON )
+if( USE_TEST_ )
+   set(TEST_NAME_ "PLAY_BenchmarkLua_vs_GD")
+   add_executable(${TEST_NAME_}
+      ${GD_SOURCES_ALL} ${SOURCE_PLAYGROUND_}
+      "main.cpp" ${external_gd_core} ${external_catch2} ${external_lua}
+      "${TEST_NAME_}.cpp"
+   )
+   target_include_directories(${TEST_NAME_} PRIVATE ${CMAKE_SOURCE_DIR}/external)
+   target_compile_definitions(${TEST_NAME_} PRIVATE CATCH_AMALGAMATED_CUSTOM_MAIN _CRT_SECURE_NO_WARNINGS)
+
+   if(MSVC)
+      target_compile_options(${TEST_NAME_} PRIVATE
+         $<$<CONFIG:Release>:/O2>
+         $<$<CONFIG:Release>:/Oi>
+         $<$<CONFIG:Release>:/Ot>
+         $<$<CONFIG:Release>:/Ob2>
+         $<$<CONFIG:Release>:/Oy>
          $<$<CONFIG:Release>:/fp:fast>
          $<$<CONFIG:Release>:/DNDEBUG>
       )

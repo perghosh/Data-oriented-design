@@ -915,7 +915,6 @@ inline void cache_evict_all()
    std::atomic_signal_fence(std::memory_order_seq_cst);                      // stop compiler from removing the loop
 }
 
-
 TEST_CASE("[benchmark] three sort methods for table using rstring", "[.benchmark]")
 {
    constexpr unsigned uRunIterations = 10;

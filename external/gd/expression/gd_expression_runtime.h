@@ -168,6 +168,8 @@ struct runtime
    void set_debug(bool bDebug = true) { if( bDebug ) m_uFlags |= eFlagDebug; else m_uFlags &= ~eFlagDebug; } ///< set debug mode
    bool is_debug() const { return ( m_uFlags & eFlagDebug ) != 0; } ///< check if debug mode is enabled
 
+   std::vector<std::tuple<unsigned, const method*, std::string>> get_methods() const { return m_vectorMethod; } ///< get all methods
+
 // ## methods -----------------------------------------------------------------
    /**
     * @brief Adds a variable to the runtime.
@@ -227,6 +229,10 @@ struct runtime
 
    template<typename TYPE>
    TYPE* get_global_as(const std::string_view& stringName) const;
+
+   void clear_global() { m_vectorGlobal.clear(); }
+
+   std::size_t size_global() const { return m_vectorGlobal.size(); } ///< get number of global objects
 
    /// Validates the internal state of the runtime
    std::pair<bool, std::string> validate() const;
