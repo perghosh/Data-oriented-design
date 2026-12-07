@@ -323,12 +323,18 @@ std::pair<bool, std::string> preprocessor::expand_s(const std::string_view& stri
       vectorValueArgument.reserve(vectorArgument.size());
       for( const auto& stringArgument : vectorArgument )
       {
+         // ## parse the argument text into infix tokens, then compile to postfix,
+         //    calculate_s only evaluates postfix notation (same pipeline as the engine one-liners)
          std::vector<token> vectorToken;
          auto [bOkParse, stringParseError] = token::parse_s(stringArgument, vectorToken, gd::expression::tag_formula{});
          if( bOkParse == false ) { return { false, "[preprocessor::expand_s] - argument of macro '" + stringName + "': " + stringParseError }; }
 
+         std::vector<token> vectorTokenPostfix;
+         auto [bOkCompile, stringCompileError] = token::compile_s(vectorToken, vectorTokenPostfix, gd::expression::tag_postfix{});
+         if( bOkCompile == false ) { return { false, "[preprocessor::expand_s] - argument of macro '" + stringName + "': " + stringCompileError }; }
+
          value valueArgument;
-         auto [bOkCalc, stringCalcError] = token::calculate_s(vectorToken, &valueArgument, runtimeChild);
+         auto [bOkCalc, stringCalcError] = token::calculate_s(vectorTokenPostfix, &valueArgument, runtimeChild);
          if( bOkCalc == false ) { return { false, "[preprocessor::expand_s] - argument of macro '" + stringName + "': " + stringCalcError }; }
 
          vectorValueArgument.push_back(std::move(valueArgument));

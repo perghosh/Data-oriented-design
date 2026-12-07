@@ -324,7 +324,7 @@ TEST_CASE("[preprocessor] arguments are real expressions", "[preprocessor][expan
    add_macro_ok_(preprocessor_, "macro sum(a, b)\na + b", runtime_);
 
    // arithmetic in the argument list is evaluated before binding
-   //REQUIRE(expand_ok_(preprocessor_, "{{ sum(2, 3 * 4) }}", runtime_) == "14"); // @TODO: Error
+   REQUIRE(expand_ok_(preprocessor_, "{{ sum(2, 3 * 4) }}", runtime_) == "14");
 
    // variables of the parent runtime are visible in arguments
    REQUIRE(expand_ok_(preprocessor_, "{{ sum(1, 1) }}", runtime_) == "2");
