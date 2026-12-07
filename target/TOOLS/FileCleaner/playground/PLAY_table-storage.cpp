@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "gd/gd_table_aggregate.h"
+#include "gd/gd_table_arguments.h"
 #include "gd/gd_table_column-buffer.h"
 #include "gd/gd_table_storage.h"
 
@@ -374,4 +375,67 @@ TEST_CASE( "[table-storage] rejects invalid usage and invalid files", "[table-st
    REQUIRE( tablePointer.commit().first == false );
    REQUIRE( tablePointer.get_error().empty() == false );
    REQUIRE( std::filesystem::exists( stringPointer ) == false );
+}
+
+TEST_CASE( "[table-storage] data travels from dto table through storage and arguments table and back", "[table-storage]" )
+{
+   std::string stringPath = PATH_GetStorage_g( "roundtrip.gdt" ).string();
+
+   // ## start with a dto table that holds the data in memory
+   std::vector<std::tuple<std::string_view, unsigned, std::string_view>> vectorColumn{ { "uint64", 0, "number" }, { "rstring", 0, "text" } };
+   gd::table::dto::table tableDto( 0u, vectorColumn, gd::table::tag_prepare{} );
+   const uint64_t uRowCount = 12;
+   for( uint64_t uRow = 0; uRow < uRowCount; uRow++ )
+   {
+      uint64_t uNewRow = tableDto.row_add_one();
+      tableDto.cell_set( uNewRow, 0u, gd::variant_view( uRow * 3 ) );
+      tableDto.cell_set( uNewRow, 1u, gd::variant_view( std::string_view( "value " + std::to_string( uRow ) ) ) );
+   }
+
+   // ## one create copies all columns and rows from the dto table into the storage table, the file is saved in the ignore folder
+   gd::table::storage::table tableStorage;
+   auto pairCreate = tableStorage.create( stringPath, tableDto, 3 );
+   INFO( pairCreate.second );
+   REQUIRE( pairCreate.first == true );
+   REQUIRE( tableStorage.get_row_count() == uRowCount );
+   REQUIRE( tableStorage.get_column_count() == 2 );
+
+   // ## read the data back from the storage table
+   gd::table::storage::table tableReader;
+   REQUIRE( tableReader.open( stringPath, 3 ).first == true );
+   REQUIRE( tableReader.get_row_count() == uRowCount );
+
+   // ## move each row from the storage table into the arguments table
+   gd::table::arguments::table tableArguments( 0u, vectorColumn, gd::table::tag_prepare{} );
+   for( uint64_t uRow = 0; uRow < uRowCount; uRow++ )
+   {
+      uint64_t uNewRow = tableArguments.row_add_one();
+      tableArguments.cell_set( uNewRow, 0u, tableReader.cell_get_variant_view( uRow, 0u ) );
+      tableArguments.cell_set( uNewRow, 1u, tableReader.cell_get_variant_view( uRow, 1u ) );
+   }
+   REQUIRE( tableArguments.get_row_count() == uRowCount );
+
+   // ## move the data from the arguments table back into a new dto table
+   gd::table::dto::table tableDtoBack( 0u, vectorColumn, gd::table::tag_prepare{} );
+   for( uint64_t uRow = 0; uRow < uRowCount; uRow++ )
+   {
+      std::vector<gd::variant_view> vectorRow;
+      for( unsigned uColumn = 0; uColumn < tableArguments.get_column_count(); uColumn++ )
+      {
+         vectorRow.push_back( tableArguments.cell_get_variant_view( uRow, uColumn ) );
+      }
+      tableDtoBack.row_add( vectorRow );
+   }
+
+   // ## the data matches all the way around, dto -> storage file -> arguments -> dto
+   REQUIRE( tableDtoBack.get_row_count() == uRowCount );
+   for( uint64_t uRow = 0; uRow < uRowCount; uRow++ )
+   {
+      REQUIRE( tableDtoBack.cell_get_variant_view( uRow, 0u ).as_uint64() == uRow * 3 );
+      REQUIRE( tableDtoBack.cell_get_variant_view( uRow, 1u ).as_string_view() == "value " + std::to_string( uRow ) );
+   }
+   REQUIRE( SUM_GetFirstColumn_g( tableDto ) == SUM_GetFirstColumn_g( tableArguments ) );
+   REQUIRE( SUM_GetFirstColumn_g( tableArguments ) == 198 );   // 0 + 3 + 6 + ... + 33
+
+   std::filesystem::remove( stringPath );
 }
