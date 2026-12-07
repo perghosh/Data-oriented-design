@@ -1,7 +1,7 @@
 # CLEANER_LLM.MD — How to use cleaner.exe effectively
 
 This file is for LLM assistants working in this repository. It explains how to use
-`C:\Tools\cleaner.exe` for code searching and file listing in a token-efficient way.
+`cleaner` for code searching and file listing in a token-efficient way.
 
 **Prime rule:** use cleaner for ALL code searching and file listing instead of reading
 whole files, guessing, or using PowerShell `dir` / `Get-ChildItem`. Read whole files
@@ -13,9 +13,9 @@ Run the help for the subcommand you plan to use and follow its output. Do not gu
 option names; unknown options print help and `ERROR: Unknown option`.
 
 ```
-C:\Tools\cleaner.exe help list -llm
-C:\Tools\cleaner.exe help count -llm
-C:\Tools\cleaner.exe help dir -llm
+cleaner help list -llm
+cleaner help count -llm
+cleaner help dir -llm
 ```
 
 (`help list` also covers `find`.)
@@ -141,14 +141,14 @@ Combine with `--rpattern` for regex file filtering. Then pick targets for `list`
 
 ```
 :: scope: where and how often
-C:\Tools\cleaner.exe count "*.h;*.cpp" -R --pattern "gd::variant" --current-directory "C:\dev\home\DOD" --ignore "build;out;.vs" -llm
+cleaner count "*.h;*.cpp" -R --pattern "gd::variant" --current-directory "C:\dev\home\DOD" --ignore "build;out;.vs" -llm
 
 :: exact lines with surrounding code and the comment above
-C:\Tools\cleaner.exe list "gd_expression*.h" -R --rpattern "calculate_s" --context -2,6 --current-directory "C:\dev\home\DOD\external\gd" --max 20 -llm
+cleaner list "gd_expression*.h" -R --rpattern "calculate_s" --context -2,6 --current-directory "C:\dev\home\DOD\external\gd" --max 20 -llm
 
 :: which files contain a string (names only)
-C:\Tools\cleaner.exe dir "*.cpp" -R --pattern "benchmark_add" --current-directory "C:\dev\home\DOD" --max 50 -llm
+cleaner dir "*.cpp" -R --pattern "benchmark_add" --current-directory "C:\dev\home\DOD" --max 50 -llm
 
 :: multi-line pattern (e.g. a method signature and its body start)
-C:\Tools\cleaner.exe find "*.cpp" -R --rpattern "void\s+\w+::\w+\([^)]*\)\s*\{" --current-directory "C:\dev\home\DOD" --max 20 -llm
+cleaner find "*.cpp" -R --rpattern "void\s+\w+::\w+\([^)]*\)\s*\{" --current-directory "C:\dev\home\DOD" --max 20 -llm
 ```
