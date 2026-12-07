@@ -12,6 +12,7 @@ file(GLOB external_gd_core
    ${CMAKE_SOURCE_DIR}/external/gd/gd_table_column.cpp
    ${CMAKE_SOURCE_DIR}/external/gd/gd_table_column-buffer.cpp
    ${CMAKE_SOURCE_DIR}/external/gd/gd_table_index.cpp
+   ${CMAKE_SOURCE_DIR}/external/gd/gd_table_storage.cpp
    ${CMAKE_SOURCE_DIR}/external/gd/gd_table_table.cpp
    ${CMAKE_SOURCE_DIR}/external/gd/gd_table_io.cpp
    ${CMAKE_SOURCE_DIR}/external/gd/gd_types.cpp

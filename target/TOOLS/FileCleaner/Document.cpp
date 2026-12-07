@@ -3612,10 +3612,12 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
       }
       else
       {
-         pathFile += stringFilename;
          stringFile = pathFile.string();
          tableResult.cell_set(uNewRow, "file", stringFile);
       }
+
+      pathFile += stringFilename;                                                                   assert( std::filesystem::exists( pathFile ) == true ); // check that file exists
+
                                                                                                                          
       // ### Prepare the format to match the editor
 
