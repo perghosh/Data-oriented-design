@@ -107,6 +107,11 @@ public:
       eDefaultWindowRows   = 64,          ///< default number of rows kept in memory when table is read from disk
       eMaximumNameSize     = 0x0010'0000, ///< max size in bytes for column name and alias
       eMaximumRecordSize   = 0x1000'0000, ///< max size in bytes for payload in one row
+
+      eFlagOpen            = 0x0000'0100, ///< table is open and rows can be read from disk
+      eFlagPrepared        = 0x0000'0200, ///< table is prepared
+      eFlagWritable        = 0x0000'0400, ///< table is created and rows can be added, commit writes the file
+      eFlagError           = 0x0000'0800, ///< table has an error
    };
 
    // ## iterators ------------------------------------------------------------
@@ -259,7 +264,7 @@ public:
    uint32_t get_flags() const noexcept { return 0; }
    unsigned get_column_count() const noexcept { return (unsigned)m_columns.size(); }
    /// Number of rows, rows staged for writing or rows found in file
-   uint64_t get_row_count() const noexcept { return m_bWritable ? (uint64_t)m_vectorRow.size() : (uint64_t)m_vectorRowOffset.size(); }
+   uint64_t get_row_count() const noexcept { return is_writeable() ? (uint64_t)m_vectorRow.size() : (uint64_t)m_vectorRowOffset.size(); }
    /// Rows are not reserved in a table stored on disk, same as number of rows
    uint64_t get_reserved_row_count() const noexcept { return get_row_count(); }
    /// Last valid row index
@@ -276,11 +281,19 @@ public:
    /// Last error, empty if no error has been found
    const std::string& get_error() const noexcept { return m_stringError; }
 
-// @API [tag: state] [description: state methods, check state flags]
+// @API [tag: state] [description: state methods, check state flags] [jump: state__]
    /// table is created and rows can be added, call commit to write them
-   bool is_writable() const noexcept { return m_bWritable; }
+   bool is_writeable() const noexcept { return (m_uFlags & eFlagWritable) != 0; }
+   void set_writeable(bool bWriteable) noexcept { if(bWriteable) m_uFlags |= eFlagWritable; else m_uFlags &= ~eFlagWritable; }
    /// table is committed or opened and rows are read from disk
-   bool is_open() const noexcept { return m_bOpen; }
+   bool is_open() const noexcept { return (m_uFlags & eFlagOpen) != 0; }
+   void set_open(bool bOpen) noexcept { if(bOpen) m_uFlags |= eFlagOpen; else m_uFlags &= ~eFlagOpen; }
+   /// table is prepared and columns can't be added or removed
+   bool is_prepared() const noexcept { return (m_uFlags & eFlagPrepared) != 0; }
+   void set_prepared(bool bPrepared) noexcept { if(bPrepared) m_uFlags |= eFlagPrepared; else m_uFlags &= ~eFlagPrepared; }
+   /// table has an error, check get_error for details
+   bool is_error() const noexcept { return (m_uFlags & eFlagError) != 0; }
+   void set_error() noexcept { m_uFlags |= eFlagError; }
    /// Null values are always supported, a null cell is stored without data. Templates use this to know if cell_is_null needs to be checked.
    bool is_null() const noexcept { return true; }
    std::size_t size() const noexcept { return (std::size_t)get_row_count(); }
@@ -322,11 +335,11 @@ public:
    /// - `stringName` name for column
    /// - `stringAlias` alias name for column (column can have both name and alias)
    ///@{
-   table& column_add( const detail::column& columnToAdd ) { assert( m_bWritable == true ); assert( m_bPrepared == false ); m_columns.add( columnToAdd ); return *this; }
+   table& column_add( const detail::column& columnToAdd ) { assert( is_writeable() == true ); assert( is_prepared() == false ); m_columns.add( columnToAdd ); return *this; }
    table& column_add( unsigned uColumnType, const std::string_view& stringName ) { return column_add( uColumnType, 0, stringName ); }
-   table& column_add( unsigned uColumnType, unsigned uSize ) { assert( m_bWritable == true ); assert( m_bPrepared == false ); m_columns.add( uColumnType, uSize ); return *this; }
+   table& column_add( unsigned uColumnType, unsigned uSize ) { assert( is_writeable() == true ); assert( is_prepared() == false ); m_columns.add( uColumnType, uSize ); return *this; }
    table& column_add( unsigned uColumnType, unsigned uSize, const std::string_view& stringName ) { return column_add( uColumnType, uSize, stringName, std::string_view{} ); }
-   table& column_add( unsigned uColumnType, unsigned uSize, const std::string_view& stringName, const std::string_view& stringAlias ) { assert( m_bWritable == true ); assert( m_bPrepared == false ); m_columns.add( uColumnType, uSize, stringName, stringAlias ); return *this; }
+   table& column_add( unsigned uColumnType, unsigned uSize, const std::string_view& stringName, const std::string_view& stringAlias ) { assert( is_writeable() == true ); assert( is_prepared() == false ); m_columns.add( uColumnType, uSize, stringName, stringAlias ); return *this; }
    table& column_add( const std::string_view& stringType, unsigned uSize, const std::string_view& stringName ) { return column_add( (unsigned)gd::types::type_g( stringType ), uSize, stringName ); }
    table& column_add( const std::string_view& stringType, unsigned uSize, const std::string_view& stringName, const std::string_view& stringAlias ) { return column_add( (unsigned)gd::types::type_g( stringType ), uSize, stringName, stringAlias ); }
    table& column_add( const std::vector<std::tuple<std::string_view, unsigned, std::string_view>>& vectorColumn, tag_type_name );
@@ -371,8 +384,8 @@ public:
    void row_set( uint64_t uRow, const std::vector<std::pair<std::string_view, gd::variant_view>>& vectorValue );
 
    /// Set identifier for row, identifier is stored in the row record and has no meaning for the table
-   void row_set_identifier( uint64_t uRow, uint64_t uIdentifier ) { assert( m_bWritable == true ); assert( uRow < m_vectorRow.size() ); m_vectorRow[(std::size_t)uRow].m_uIdentifier = uIdentifier; }
-   uint64_t row_get_identifier( uint64_t uRow ) const { assert( uRow < get_row_count() ); return m_bWritable ? m_vectorRow[(std::size_t)uRow].m_uIdentifier : m_vectorRowIdentifier[(std::size_t)uRow]; }
+   void row_set_identifier( uint64_t uRow, uint64_t uIdentifier ) { assert( is_writeable() == true ); assert( uRow < m_vectorRow.size() ); m_vectorRow[(std::size_t)uRow].m_uIdentifier = uIdentifier; }
+   uint64_t row_get_identifier( uint64_t uRow ) const { assert( uRow < get_row_count() ); return is_writeable() ? m_vectorRow[(std::size_t)uRow].m_uIdentifier : m_vectorRowIdentifier[(std::size_t)uRow]; }
 
    /// Index to previous row, -1 if row is the first row
    int64_t row_get_previous( uint64_t uRow ) const noexcept { return uRow > 0 ? (int64_t)( uRow - 1 ) : -1; }
@@ -476,6 +489,7 @@ private:
 
    // ## attributes ----------------------------------------------------------------
 protected:
+   unsigned m_uFlags = 0;                             ///< table flags, not used in this table
    detail::columns m_columns;                         ///< column information, same logic as in the other tables
    std::string m_stringPath;                          ///< path to table file
    mutable std::string m_stringError;                 ///< last error
@@ -484,10 +498,6 @@ protected:
    std::vector<uint64_t> m_vectorRowOffset;           ///< file offset for each row
    std::vector<uint64_t> m_vectorRowIdentifier;       ///< identifier for each row
    mutable std::list<row_cache> m_listRowCache;       ///< row window, last used row is first
-   bool m_bWritable = false;                          ///< table is created and rows can be added
-   bool m_bPrepared = false;                          ///< columns are set, rows can be added
-   bool m_bOpen = false;                              ///< file is open and rows are read from disk
-   mutable bool m_bError = false;                     ///< set if any operation failed
 };
 
 /** ---------------------------------------------------------------------------

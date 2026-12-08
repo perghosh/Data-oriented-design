@@ -211,7 +211,7 @@ std::pair<bool, std::string> table::create( std::string_view stringPath, std::si
    if( stringPath.empty() == true ) return { false, "Table storage path is empty" };
    m_stringPath.assign( stringPath.data(), stringPath.size() );
    m_uWindowRows = std::max<std::size_t>( 1, uWindowRows );
-   m_bWritable = true;
+   set_writeable(true);
    return { true, {} };
 }
 
@@ -317,9 +317,9 @@ std::pair<bool, std::string> table::open( std::string_view stringPath, std::size
 
    if( ifstreamFile.tellg() != iFileSize ) return set_error( "Table storage file has trailing or missing row data" );
 
-   m_bPrepared = true;
-   m_bOpen = true;
-   m_bWritable = false;
+   set_prepared(true);
+   set_open(true);
+   set_writeable(false);
    return { true, {} };
 }
 
@@ -333,10 +333,10 @@ tableStorage.prepare();
 */
 std::pair<bool, std::string> table::prepare()
 {
-   if( m_bWritable == false ) return set_error( "Table storage is not in write mode" );
-   if( m_bPrepared == true ) return set_error( "Table storage is already prepared" );
+   if( is_writeable() == false ) return set_error( "Table storage is not in write mode" );
+   if( is_prepared() == true ) return set_error( "Table storage is already prepared" );
    if( m_stringPath.empty() == true ) return set_error( "Table storage path is empty" );
-   m_bPrepared = true;
+   set_prepared(true);
    return { true, {} };
 }
 
@@ -350,9 +350,9 @@ std::pair<bool, std::string> table::prepare()
 */
 std::pair<bool, std::string> table::commit()
 {
-   if( m_bWritable == false ) return set_error( "Table storage is read-only" );
-   if( m_bPrepared == false ) return set_error( "Table storage has not been prepared" );
-   if( m_bError == true ) return { false, m_stringError };
+   if( is_writeable() == false ) return set_error( "Table storage is read-only" );
+   if( is_prepared() == false ) return set_error( "Table storage has not been prepared" );
+   if( is_error() == true ) return { false, m_stringError };
 
    std::string stringPath = m_stringPath;                // open clears the table so keep path and window for reopen
    std::size_t uWindowRows = m_uWindowRows;
@@ -433,10 +433,7 @@ void table::clear()
    m_listRowCache.clear();
    m_stringPath.clear();
    m_stringError.clear();
-   m_bWritable = false;
-   m_bPrepared = false;
-   m_bOpen = false;
-   m_bError = false;
+   m_uFlags = 0; // clear all flags, `writeable`, `prepared`, `open` and `error` are cleared
 }
 
 /** ---------------------------------------------------------------------------
@@ -463,7 +460,7 @@ tableStorage.column_add( { { "uint64", 0, "id" }, { "rstring", 100, "name" } }, 
  * @return table& reference to table
 */
 table& table::column_add( const std::vector<std::tuple<std::string_view, unsigned, std::string_view>>& vectorColumn, tag_type_name )
-{                                                                                                  assert( m_bWritable == true ); assert( m_bPrepared == false );
+{                                                                                                  assert( is_writeable() == true ); assert( is_prepared() == false );
    for( const auto& it : vectorColumn ) { column_add( std::get<0>( it ), std::get<1>( it ), std::get<2>( it ) ); }
    return *this;
 }
@@ -503,7 +500,7 @@ unsigned table::column_get_index( const std::string_view& stringAlias, tag_alias
  * @return uint64_t index to the new row
 */
 uint64_t table::row_add_one()
-{                                                                                                  assert( m_bWritable == true ); assert( m_bPrepared == true );
+{                                                                                                  assert( is_writeable() == true ); assert( is_prepared() == true );
    row_data rowValue;
    rowValue.m_uIdentifier = (uint64_t)m_vectorRow.size();   // identifier defaults to row index
    rowValue.m_vectorValue.resize( get_column_count() );
@@ -517,7 +514,7 @@ uint64_t table::row_add_one()
  * @param vectorValue values for row, extra values are ignored if there are more values than columns
 */
 void table::row_set( uint64_t uRow, const std::vector<gd::variant_view>& vectorValue )
-{                                                                                                  assert( m_bWritable == true ); assert( uRow < m_vectorRow.size() );
+{                                                                                                  assert( is_writeable() == true ); assert( uRow < m_vectorRow.size() );
    unsigned uCount = (unsigned)std::min<std::size_t>( vectorValue.size(), get_column_count() );
    for( unsigned uColumn = 0; uColumn < uCount; uColumn++ ) { cell_set( uRow, uColumn, vectorValue[uColumn] ); }
 }
@@ -528,7 +525,7 @@ void table::row_set( uint64_t uRow, const std::vector<gd::variant_view>& vectorV
  * @param vectorValue values for row
 */
 void table::row_set( uint64_t uRow, const std::vector<gd::variant_view>& vectorValue, tag_convert )
-{                                                                                                  assert( m_bWritable == true ); assert( uRow < m_vectorRow.size() );
+{                                                                                                  assert( is_writeable() == true ); assert( uRow < m_vectorRow.size() );
    unsigned uCount = (unsigned)std::min<std::size_t>( vectorValue.size(), get_column_count() );
    for( unsigned uColumn = 0; uColumn < uCount; uColumn++ ) { cell_set( uRow, uColumn, vectorValue[uColumn], tag_convert{} ); }
 }
@@ -542,7 +539,7 @@ tableStorage.row_set( uRow, { { "id", 1ULL }, { "comment", "only in this row" } 
  * @param vectorValue name and value, names that are not columns are stored as extra values in the row
 */
 void table::row_set( uint64_t uRow, const std::vector<std::pair<std::string_view, gd::variant_view>>& vectorValue )
-{                                                                                                  assert( m_bWritable == true ); assert( uRow < m_vectorRow.size() );
+{                                                                                                  assert( is_writeable() == true ); assert( uRow < m_vectorRow.size() );
    for( const auto& pairValue : vectorValue ) { cell_set( uRow, pairValue.first, pairValue.second ); }
 }
 
@@ -637,7 +634,7 @@ unsigned table::cell_get_length( uint64_t uRow, unsigned uColumn ) const noexcep
  * @param variantviewValue value to store, pointers can't be stored
 */
 void table::cell_set( uint64_t uRow, unsigned uColumn, const gd::variant_view& variantviewValue )
-{                                                                                                  assert( m_bWritable == true ); assert( uRow < m_vectorRow.size() ); assert( uColumn < get_column_count() );
+{                                                                                                  assert( is_writeable() == true ); assert( uRow < m_vectorRow.size() ); assert( uColumn < get_column_count() );
    if( store_value_s( variantviewValue, m_vectorRow[(std::size_t)uRow].m_vectorValue[uColumn] ) == false )
    {
       set_write_error( "Table storage cannot persist pointer values or unsupported variant types" );
@@ -651,7 +648,7 @@ void table::cell_set( uint64_t uRow, unsigned uColumn, const gd::variant_view& v
  * @param variantviewValue value to store
 */
 void table::cell_set( uint64_t uRow, const std::string_view& stringName, const gd::variant_view& variantviewValue )
-{                                                                                                  assert( m_bWritable == true ); assert( uRow < m_vectorRow.size() );
+{                                                                                                  assert( is_writeable() == true ); assert( uRow < m_vectorRow.size() );
    unsigned uColumn = column_get_index( stringName );
    if( uColumn < get_column_count() ) { cell_set( uRow, uColumn, variantviewValue ); return; }
 
@@ -750,7 +747,7 @@ int64_t table::find( const std::string_view& stringName, const gd::variant_view&
 */
 const table::row_data* table::get_row_data( uint64_t uRow ) const
 {                                                                                                  assert( uRow < get_row_count() );
-   if( m_bWritable == true ) return &m_vectorRow[(std::size_t)uRow];
+   if( is_writeable() == true ) return &m_vectorRow[(std::size_t)uRow];
 
    for( auto it = m_listRowCache.begin(); it != m_listRowCache.end(); ++it )
    {
@@ -763,8 +760,6 @@ const table::row_data* table::get_row_data( uint64_t uRow ) const
    rowCache.m_uRow = uRow;
    if( read_row_data( uRow, rowCache.m_row ) == false )
    {
-      m_bError = true;
-      m_stringError = "Unable to read table storage row " + std::to_string( uRow );
                                                                                                    assert( false && "Unable to read table storage row" );
       static const row_data rowEmpty_s;
       return &rowEmpty_s;
@@ -831,8 +826,8 @@ bool table::read_row_data( uint64_t uRow, row_data& rowValue ) const
 */
 void table::set_write_error( const std::string_view& stringError )
 {
-   if( m_bError == true ) return;
-   m_bError = true;
+   if( is_error() == true ) return;
+   m_uFlags |= eFlagError;
    m_stringError.assign( stringError.data(), stringError.size() );
 }
 
@@ -843,8 +838,8 @@ void table::set_write_error( const std::string_view& stringError )
 */
 std::pair<bool, std::string> table::set_error( const std::string_view& stringError )
 {
-   m_bOpen = false;
-   m_bError = true;
+   set_open(false);
+   m_uFlags |= eFlagError;
    m_stringError.assign( stringError.data(), stringError.size() );
    return { false, m_stringError };
 }

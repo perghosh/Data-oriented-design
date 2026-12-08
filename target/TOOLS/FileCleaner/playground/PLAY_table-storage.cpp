@@ -87,7 +87,7 @@ TEST_CASE( "[table-storage] mixed rows persist and use a configurable window", "
    auto pairCommit = tableStorage.commit();
    REQUIRE( pairCommit.first == true );
    REQUIRE( tableStorage.is_open() == true );
-   REQUIRE( tableStorage.is_writable() == false );
+   REQUIRE( tableStorage.is_writeable() == false );
    REQUIRE( tableStorage.get_row_count() == 3 );
    REQUIRE( tableStorage.cell_get_variant_view( 0, "name" ).as_string_view() == "first" );
    REQUIRE( tableStorage.cell_get_variant_view( 1, "name" ).as_string_view() == "second" );
