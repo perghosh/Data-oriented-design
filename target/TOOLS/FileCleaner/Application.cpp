@@ -2118,6 +2118,11 @@ void CApplication::HELP_PrintDocumentation( const gd::cli::options* poptions, st
    });
 }
 
+/** ----------------------------------------------------------------------------
+ * @brief Prints formatted documentation for command-line options and flags into the supplied documentation string.
+ * @param poptions Pointer to the command-line options whose documentation is to be printed.
+ * @param stringDocumentation Output string that receives the formatted option and flag documentation.
+ */
 void CApplication::HELP_PrintSingleDocumentation( const gd::cli::options* poptions, std::string& stringDocumentation )
 {
    using namespace gd::cli; // use namespace for options
