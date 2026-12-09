@@ -1,8 +1,8 @@
 ## Searching the code with cleaner
 
-Use `C:\Tools\cleaner.exe` for ALL code searching and file listing, instead of reading whole files,
+Use `cleaner` for ALL code searching and file listing, instead of reading whole files,
 guessing, or using PowerShell `dir` / `Get-ChildItem`.
-Call it from PowerShell by full path: `& 'C:\Tools\cleaner.exe' <command> ...`
+Call it from PowerShell by full path: `& 'cleaner' <command> ...`
 
 ### Commands
 - `list`: single-line matches (names, calls, declarations). `find` takes the same options but matches across lines
@@ -11,7 +11,7 @@ Call it from PowerShell by full path: `& 'C:\Tools\cleaner.exe' <command> ...`
 
 ### Get the options before the first use
 Before using a command for the first time in a chat, run
-`& 'C:\Tools\cleaner.exe' help <list|count|dir> -llm` (`list` also covers `find`) and follow its output.
+`& 'cleaner' help <list|count|dir> -llm` (`list` also covers `find`) and follow its output.
 Do not guess option names: unknown options print help and `ERROR: Unknown option`.
 
 ### Always
