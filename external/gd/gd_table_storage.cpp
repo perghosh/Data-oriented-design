@@ -1,16 +1,25 @@
 // @FILE [tag: table, storage, file] [description: Static table stored on disk with a configurable window of cached rows] [type: source] [name: gd_table_storage.cpp]
 
 #include <algorithm>
-#include <cassert>
 #include <cstring>
-#include <fstream>
 #include <limits>
 
 #include "gd_table_storage.h"
 
 _GD_TABLE_STORAGE_BEGIN
 
-// ## helpers used to write and read the file format ------------------------------
+// ## helpers used to write and read the file format --------------------------
+
+namespace {
+   /// Closes the stream when the scope ends, unless it should be kept open
+   struct file_close_guard
+   {
+      file_close_guard(std::ifstream& ifstreamFile, bool bKeepOpen) : m_pifstreamFile(&ifstreamFile), m_bKeep(bKeepOpen) {}
+      ~file_close_guard() { if(m_bKeep == false) m_pifstreamFile->close(); }
+      std::ifstream* m_pifstreamFile;
+      bool m_bKeep = false;
+   }; 
+}
 
 /** ---------------------------------------------------------------------------
  * @brief Write a value as raw bytes to stream
@@ -206,9 +215,8 @@ if( pairCreate.first == false ) { std::cout << pairCreate.second; }
  * @return std::pair<bool, std::string> true and empty string if ok, false and error text if failed
 */
 std::pair<bool, std::string> table::create( std::string_view stringPath, std::size_t uWindowRows )
-{
+{                                                                                                  assert(stringPath.empty() == false );
    clear();
-   if( stringPath.empty() == true ) return { false, "Table storage path is empty" };
    m_stringPath.assign( stringPath.data(), stringPath.size() );
    m_uWindowRows = std::max<std::size_t>( 1, uWindowRows );
    set_writeable(true);
@@ -231,14 +239,18 @@ if( pairOpen.first == true ) { auto uCount = tableStorage.get_row_count(); }
  * @return std::pair<bool, std::string> true and empty string if ok, false and error text if the file isn't a valid table
 */
 std::pair<bool, std::string> table::open( std::string_view stringPath, std::size_t uWindowRows )
-{
+{                                                                                                  assert(stringPath.empty() == false );
    clear();
-   if( stringPath.empty() == true ) return { false, "Table storage path is empty" };
    m_stringPath.assign( stringPath.data(), stringPath.size() );
    m_uWindowRows = std::max<std::size_t>( 1, uWindowRows );
 
-   std::ifstream ifstreamFile( m_stringPath, std::ios::binary );
-   if( ifstreamFile.is_open() == false ) return set_error( "Unable to open table storage file: " + m_stringPath );
+   if(m_ifstreamFile.is_open() == false)
+   {
+      m_ifstreamFile.open(m_stringPath, std::ios::binary);
+      if(m_ifstreamFile.is_open() == false) return set_error( "Unable to open table storage file: " + m_stringPath );
+   }
+   std::ifstream& ifstreamFile = m_ifstreamFile;
+   file_close_guard guard_(ifstreamFile, false);
 
    ifstreamFile.seekg( 0, std::ios::end );
    std::streamoff iFileSize = ifstreamFile.tellg();
@@ -320,6 +332,9 @@ std::pair<bool, std::string> table::open( std::string_view stringPath, std::size
    set_prepared(true);
    set_open(true);
    set_writeable(false);
+
+   guard_.m_bKeep = is_keep_open(); // keep file open if requested
+
    return { true, {} };
 }
 
@@ -433,7 +448,9 @@ void table::clear()
    m_listRowCache.clear();
    m_stringPath.clear();
    m_stringError.clear();
-   m_uFlags = 0; // clear all flags, `writeable`, `prepared`, `open` and `error` are cleared
+   m_uFlags &= eFlagKeepOpen; // clear flags, `writeable`, `prepared`, `open` and `error` are cleared
+   m_ifstreamFile.close();
+
 }
 
 /** ---------------------------------------------------------------------------
@@ -743,7 +760,7 @@ int64_t table::find( const std::string_view& stringName, const gd::variant_view&
  *        found in the window or read from disk. Last used row is first in window and the oldest row
  *        is removed when window is full.
  * @param uRow index to row
- * @return const row_data* pointer to row values, valid until the row is removed from the window
+ * @return const row_data* pointer to row values, valid until the row clearis removed from the window
 */
 const table::row_data* table::get_row_data( uint64_t uRow ) const
 {                                                                                                  assert( uRow < get_row_count() );
@@ -761,6 +778,8 @@ const table::row_data* table::get_row_data( uint64_t uRow ) const
    if( read_row_data( uRow, rowCache.m_row ) == false )
    {
                                                                                                    assert( false && "Unable to read table storage row" );
+      m_uFlags |= eFlagError;
+      m_stringError = "Unable to read table storage row " + std::to_string(uRow);      
       static const row_data rowEmpty_s;
       return &rowEmpty_s;
    }
@@ -778,7 +797,16 @@ const table::row_data* table::get_row_data( uint64_t uRow ) const
 */
 bool table::read_row_data( uint64_t uRow, row_data& rowValue ) const
 {                                                                                                  assert( uRow < m_vectorRowOffset.size() );
-   std::ifstream ifstreamFile( m_stringPath, std::ios::binary );
+   if(m_ifstreamFile.is_open() == false)
+   {
+      m_ifstreamFile.open(m_stringPath, std::ios::binary);
+      if(m_ifstreamFile.is_open() == false) return false;
+   }
+   m_ifstreamFile.clear();
+
+   std::ifstream& ifstreamFile = m_ifstreamFile;
+   file_close_guard guard_(ifstreamFile, is_keep_open()); // close on all errors
+
    if( ifstreamFile.is_open() == false ) return false;
    ifstreamFile.seekg( (std::streamoff)m_vectorRowOffset[(std::size_t)uRow], std::ios::beg );
 
@@ -817,6 +845,7 @@ bool table::read_row_data( uint64_t uRow, row_data& rowValue ) const
       if( read_stored_value_s( vectorPayload, uPosition, valueExtra.m_stringName, valueExtra.m_value ) == false ) return false;
       rowValue.m_vectorExtraValue.push_back( std::move( valueExtra ) );
    }
+
    return uPosition == vectorPayload.size();
 }
 

@@ -328,7 +328,6 @@ TEST_CASE( "[table-storage] rejects invalid usage and invalid files", "[table-st
    REQUIRE( tableStorage.get_error().empty() == false );
    REQUIRE( tableStorage.is_open() == false );
    REQUIRE( tableStorage.open( PATH_GetStorage_g( "missing.gdt" ).string() ).first == false );
-   REQUIRE( tableStorage.open( "" ).first == false );
    std::filesystem::remove( pathInvalid );
 
    // ## truncated file, last row record isn't complete
@@ -360,7 +359,6 @@ TEST_CASE( "[table-storage] rejects invalid usage and invalid files", "[table-st
    REQUIRE( tableCommit.commit().first == false );
    REQUIRE( tableCommit.create( PATH_GetStorage_g( "never.gdt" ).string() ).first == true );
    REQUIRE( tableCommit.commit().first == false );
-   REQUIRE( tableCommit.create( "" ).first == false );
 
    // ## pointer values can't be stored, commit reports the error and no file is created
    std::string stringPointer = PATH_GetStorage_g( "pointer.gdt" ).string();

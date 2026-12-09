@@ -59,7 +59,8 @@ auto stringName = tableRead.cell_get_variant_view( 0, "name" ).as_string();
 
 #include <cassert>
 #include <cstddef>
-#include <cstdint>
+#include <cstdint>                             
+#include <fstream> 
 #include <initializer_list>
 #include <iosfwd>
 #include <iterator>
@@ -112,6 +113,7 @@ public:
       eFlagPrepared        = 0x0000'0200, ///< table is prepared
       eFlagWritable        = 0x0000'0400, ///< table is created and rows can be added, commit writes the file
       eFlagError           = 0x0000'0800, ///< table has an error
+      eFlagKeepOpen        = 0x0000'1000, ///< file is kept open after commit, default is to close the file and reopen it as read only
    };
 
    // ## iterators ------------------------------------------------------------
@@ -294,6 +296,9 @@ public:
    /// table has an error, check get_error for details
    bool is_error() const noexcept { return (m_uFlags & eFlagError) != 0; }
    void set_error() noexcept { m_uFlags |= eFlagError; }
+   /// file is kept open after commit, default is to close the file and reopen it as read only
+   bool is_keep_open() const noexcept { return (m_uFlags & eFlagKeepOpen) != 0; }
+   void set_keep_open(bool bKeepOpen) noexcept;   // cpp: also closes the file when set to false
    /// Null values are always supported, a null cell is stored without data. Templates use this to know if cell_is_null needs to be checked.
    bool is_null() const noexcept { return true; }
    std::size_t size() const noexcept { return (std::size_t)get_row_count(); }
@@ -489,16 +494,28 @@ private:
 
    // ## attributes ----------------------------------------------------------------
 protected:
-   unsigned m_uFlags = 0;                             ///< table flags, not used in this table
+   mutable unsigned m_uFlags = 0;                     ///< table flags, not used in this table
    detail::columns m_columns;                         ///< column information, same logic as in the other tables
+
    std::string m_stringPath;                          ///< path to table file
+   mutable std::ifstream m_ifstreamFile;              ///< file stream for reading rows from disk
+
    mutable std::string m_stringError;                 ///< last error
+
    std::size_t m_uWindowRows = eDefaultWindowRows;    ///< max number of rows kept in memory when table is read
    std::vector<row_data> m_vectorRow;                 ///< rows staged for writing, empty when table is read from disk
    std::vector<uint64_t> m_vectorRowOffset;           ///< file offset for each row
    std::vector<uint64_t> m_vectorRowIdentifier;       ///< identifier for each row
    mutable std::list<row_cache> m_listRowCache;       ///< row window, last used row is first
 };
+
+/// @brief Set if file is kept open after commit, default is to close the file and reopen it as read only
+inline void table::set_keep_open(bool bKeepOpen) noexcept
+{
+   if(bKeepOpen == true) { m_uFlags |= eFlagKeepOpen; return; }
+   m_uFlags &= ~eFlagKeepOpen;
+   m_ifstreamFile.close();
+}
 
 /** ---------------------------------------------------------------------------
  * @brief Create table file from another table
