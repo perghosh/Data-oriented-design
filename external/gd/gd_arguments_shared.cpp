@@ -3893,6 +3893,9 @@ gd::variant_view arguments::get_variant_view_s(const arguments::argument& argume
    case arguments::eTypeNumberDouble:
       return gd::variant_view(value.d);
       break;
+   case arguments::eTypeNumberPointer:
+      return gd::variant_view(value.p);
+      break;
    case arguments::eTypeNumberGuid:
                                                                                                    assert( argumentValue.length() == 16 );
       return gd::variant_view(value.puch, gd::types::tag_uuid{});
