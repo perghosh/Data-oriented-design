@@ -93,6 +93,17 @@ public:
    template<typename TYPE>
    TYPE min( const std::string_view& stringName, uint64_t uBeginRow, uint64_t uCount ) const { return min<TYPE>( m_ptable->column_get_index( stringName ), uBeginRow, uCount ); }
 
+   // ## max operation - find maximum values
+
+   template<typename TYPE>
+   TYPE max( unsigned uColumn, uint64_t uBeginRow, uint64_t uCount ) const;
+   template<typename TYPE>
+   TYPE max( unsigned uColumn ) const { return max<TYPE>( uColumn, 0, m_ptable->get_row_count() ); }
+   template<typename TYPE>
+   TYPE max( const std::string_view& stringName ) const { return max<TYPE>( m_ptable->column_get_index( stringName ), 0, m_ptable->get_row_count() ); }
+   template<typename TYPE>
+   TYPE max( const std::string_view& stringName, uint64_t uBeginRow, uint64_t uCount ) const { return max<TYPE>( m_ptable->column_get_index( stringName ), uBeginRow, uCount ); }
+
 
    // ## max operation calculating size in bytes each value needs related to read it as text
 
@@ -227,6 +238,15 @@ public:
 
 };
 
+template<typename TYPE, typename TABLE>
+TYPE max( const TABLE& t_, unsigned uColumn ) { return aggregate( &t_ ).template max<TYPE>( uColumn ); }
+template<typename TYPE, typename TABLE>
+TYPE max( const TABLE& t_, unsigned uColumn, uint64_t uBeginRow, uint64_t uCount ) { return aggregate( &t_ ).template max<TYPE>( uColumn, uBeginRow, uCount ); }
+template<typename TYPE, typename TABLE>
+TYPE max( const TABLE& t_, const std::string_view& stringName ) { return aggregate( &t_ ).template max<TYPE>( stringName ); }
+template<typename TYPE, typename TABLE>
+TYPE max( const TABLE& t_, const std::string_view& stringName, uint64_t uBeginRow, uint64_t uCount ) { return aggregate( &t_ ).template max<TYPE>( stringName, uBeginRow, uCount ); }
+
 template<typename TABLE>
 unsigned max( const TABLE& t_, unsigned uColumn, tag_length ) { return aggregate( &t_ ).max( uColumn, tag_length{}); }
 template<typename TABLE>
@@ -288,6 +308,54 @@ TYPE aggregate<TABLE>::min( unsigned uColumn, uint64_t uBeginRow, uint64_t uCoun
       }
    }
    return min_;
+}
+
+/** ---------------------------------------------------------------------------
+ * @brief Finds the maximum value in a column range.
+ * @tparam TYPE type to convert column values to before comparison.
+ * @param uColumn index of the column to inspect.
+ * @param uBeginRow first row to inspect.
+ * @param uCount number of rows to inspect.
+ * @return The maximum non-null value, or a default-constructed value if no value is available.
+ */
+template<typename TABLE>
+template<typename TYPE>
+TYPE aggregate<TABLE>::max( unsigned uColumn, uint64_t uBeginRow, uint64_t uCount ) const {        assert( m_ptable != nullptr );
+   uint64_t uEndRow = uBeginRow + uCount;
+   if( uEndRow > m_ptable->get_row_count() ) { uEndRow = m_ptable->get_row_count(); }
+
+   auto eType = gd::types::type_g<TYPE>( gd::types::tag_ask_compiler{});
+   auto uColumnType = m_ptable->column_get_ctype( uColumn );
+   bool bHasNull = m_ptable->is_null();
+   bool bInitialized = false;
+   TYPE max_{};
+
+   if( (( unsigned )eType & 0xff) == (uColumnType & 0xff) ) {
+      for( uint64_t uRow = uBeginRow; uRow < uEndRow; uRow++ ) {
+         if( bHasNull == true && m_ptable->cell_is_null( uRow, uColumn ) == true ) continue;
+         TYPE value = (TYPE)m_ptable->cell_get_variant_view( uRow, uColumn );
+         if( bInitialized == false || max_ < value ) {
+            max_ = value;
+            bInitialized = true;
+         }
+      }
+   }
+   else {
+      for( uint64_t uRow = uBeginRow; uRow < uEndRow; uRow++ ) {
+         if( bHasNull == true && m_ptable->cell_is_null( uRow, uColumn ) == true ) continue;
+         gd::variant variantConvertTo;
+         auto variantviewValue = m_ptable->cell_get_variant_view( uRow, uColumn );
+         bool bOk = variantviewValue.convert_to( eType, variantConvertTo );
+         if( bOk == true ) {
+            TYPE value = (TYPE)variantConvertTo;
+            if( bInitialized == false || max_ < value ) {
+               max_ = value;
+               bInitialized = true;
+            }
+         }
+      }
+   }
+   return max_;
 }
 
 /** ---------------------------------------------------------------------------

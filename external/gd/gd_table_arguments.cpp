@@ -3077,45 +3077,26 @@ int64_t table::find_variant_view( unsigned uColumn, uint64_t uStartRow, uint64_t
  * @return index to row if found, -1 if not found
 */
 int64_t table::find_variant_view( unsigned uColumn, bool bAscending, uint64_t uStartRow, uint64_t uCount, const gd::variant_view& variantviewFind ) const noexcept
-{
+{                                                                                                  assert( uColumn < get_column_count() ); assert( uStartRow + uCount <= get_row_count() );
    uint64_t uLow = uStartRow;
    uint64_t uHigh = uStartRow + uCount;
-   
 
-   if( bAscending == true )
+   while( uLow < uHigh )
    {
-      while( uHigh > uLow )
-      {
-         uint64_t uMid = (uLow + uHigh) / 2;
-         auto value_ = cell_get_variant_view( uMid, uColumn );
+      uint64_t uMid = uLow + ( uHigh - uLow ) / 2;
+      auto variantviewValue = cell_get_variant_view( uMid, uColumn );
 
-         if( value_ == variantviewFind ) return ( int64_t )uMid;
-         else if( value_ < variantviewFind )
-         {
-            uLow = uMid + 1;
-         }
-         else
-         {
-            uHigh = uMid - 1;
-         }
+      if( variantviewValue == variantviewFind ) return ( int64_t )uMid;
+
+      if( bAscending == true )
+      {
+         if( variantviewValue < variantviewFind ) uLow = uMid + 1;
+         else uHigh = uMid;
       }
-   }
-   else
-   {
-      while( uHigh > uLow )
+      else
       {
-         uint64_t uMid = (uLow + uHigh) / 2;
-         auto value_ = cell_get_variant_view( uMid, uColumn );
-
-         if( variantviewFind == value_ ) return ( int64_t )uMid;
-         else if( variantviewFind < value_ )
-         {
-            uLow = uMid + 1;
-         }
-         else
-         {
-            uHigh = uMid - 1;
-         }
+         if( variantviewFind < variantviewValue ) uLow = uMid + 1;
+         else uHigh = uMid;
       }
    }
 
