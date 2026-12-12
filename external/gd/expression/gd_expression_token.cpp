@@ -1558,8 +1558,8 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
       switch( token_.get_token_type() )
       {
       case token::token_type_s("OPERATOR"):
-         {
-            if( stackValue.size() < 1 )                                       // need at least one value on stack for binary operator
+      {                                                                        // @TODO: Some operators need to arguments and there is no check for this at the moment.
+            if( stackValue.size() < 1 )                                        // need at least one value on stack for binary operator
             {
                return { false, "[calculate_s] - Not enough values on stack for operator: " + std::string(token_.get_name()) };
             }
@@ -1568,6 +1568,7 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
 
             if( stringOerator == "=" )                                         // special case for assignment
             {                                                                                      assert( stackValue.empty() == false );
+               if(stackValue.size() < 2 ) { return { false, "[calculate_s] - Not enough values on stack for assignment operator" }; }
                value value_ = stackValue.top();                                // get stack value, make sure that there are at last one value
                stackValue.pop();                                               // pop it
                if( stringAssignVariable.empty() == false )
