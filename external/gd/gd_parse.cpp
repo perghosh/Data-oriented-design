@@ -1,4 +1,4 @@
-
+// @FILE [tag: parse, json, csv] [pattern: buffer] [summary: Shared functions for parsing text data into primitive and common derived values from a byte buffer for efficient storage and access] [type: source] [name: gd_parse.cpp]
 
 #include <bit>
 #include <charconv>

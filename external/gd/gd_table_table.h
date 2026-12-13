@@ -130,7 +130,7 @@ Information about each column is stored in `gd::table::dto::table::column` struc
 
  * @CLASS [tag: table] [pattern: container] [summary: Manage column buffer for table] [name: table]
  */
-class table
+class table // @AI [tag: table, member] [llm: core] [summary: table that works well as member in class object that there is a need for lots of them, shares column data]
 {
    friend table_column_buffer;
 public:

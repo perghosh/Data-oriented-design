@@ -1,3 +1,5 @@
+// @FILE [tag: gd, sql, value] [pattern: value] [summary: Sql functions working on sql values in sql expressions] [type: source] [name: gd_sql_value.cpp]
+
 /**
  * \file gd_sql_value.cpp
  * 

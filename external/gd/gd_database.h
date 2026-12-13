@@ -1,3 +1,5 @@
+// @FILE [tag: database, interface] [pattern: interface] [summary: Database interface for connecting and executing SQL queries] [type: header] [name: gd_database.h]
+
 #pragma once
 #include <cassert>
 #include <string>

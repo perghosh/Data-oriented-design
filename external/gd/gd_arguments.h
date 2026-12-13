@@ -1,4 +1,4 @@
-// @FILE [tag: arguments] [description: arguments that packs data without alignment, optimized for size to use less memory and may can store data on stack] [name: gd_arguments.h] [type: header]
+// @FILE [tag: arguments, dictionary] [description: arguments that packs data without alignment, optimized for size to use less memory and may can store data on stack] [name: gd_arguments.h] [type: header]
 
 /**
  * @file gd_arguments.h
@@ -191,7 +191,7 @@ void print( const gd::argument::arguments& arguments_ )
  \code
  \endcode
  @CLASS [tag: arguments, dictionary] [pattern: container] [summary: packs key values in single buffer, key are not required] */
-class arguments
+class arguments // @AI [tag: arguments, dictionary] [llm: core]
 {
 // ## typedefs -----------------------------------------------------------------
 public:

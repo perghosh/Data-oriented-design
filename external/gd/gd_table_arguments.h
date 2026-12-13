@@ -153,7 +153,7 @@ void CSessions::CreateTable_s( gd::table::arguments::table& tableSession )
 }
  @endcode
  */
-class table
+class table // @AI [tag: table, extra, arguments] [llm: core] [summary: table that can store extra values in each row, for flexibility]
 {
    friend table_column_buffer;
 public:
