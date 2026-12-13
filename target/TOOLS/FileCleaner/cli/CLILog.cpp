@@ -123,5 +123,14 @@ std::pair<bool, std::string> LogPattern_g(gd::cli::options* poptionsLog, CDocume
    return { true, "" };                                                       // return success
 }
 
+/* @TODO [tag: cli] [summary: first operation to do is to remove duplicate rows and replace them with a number of removed rows]
+ * [description: Huge log files do often have rows that are almost identical, they may differ in some numbers, often at start 
+                 where time values are placed. But this logic should be done in a way that only characters are compared, all other
+                 characters are removed so before comparing sring is first stripped on all non-alphabetic characters, then the strings are compared. If they are identical then they are considered duplicates and only one is kept, the other is removed and a counter is increased to keep track of how many were removed. This is done for all rows in the log file, so at the end we have a list of unique rows and a count of how many duplicates were removed for each row. This is useful for log files that have a lot of repeated information, like debug logs or error logs where the same error may occur multiple times. The result is a cleaner log file with less noise and more focus on unique events.
+                 Check compare_alpha in `external\gd\math\gd_math_string.h`]
+ */
+
+
+
 
 NAMESPACE_CLI_END
