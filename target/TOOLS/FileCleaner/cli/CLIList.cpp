@@ -149,7 +149,11 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
             if( stringPattern.empty() == true ) { pdocument->MESSAGE_Display( std::format( "Use clipboard: {}", stringPattern ) ); }
             vectorPattern.push_back(stringPattern); 
          }
-         else { vectorPattern = CApplication::Split_s(stringPattern, ';'); }
+         else 
+         { 
+            if(stringPattern.find(';') != std::string::npos) { vectorPattern = CApplication::Split_s(stringPattern, ';'); }
+            else if(stringPattern.find('|') != std::string::npos) { vectorPattern = CApplication::Split_s(stringPattern, '|'); }
+         }
       }
 
       const std::string_view stringPattern = vectorPattern[0];                // get the pattern as a string view
