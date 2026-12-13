@@ -79,7 +79,7 @@ namespace jsoncons {
  \code
  \endcode
  @CLASS [tag: application] [pattern: facade] [summary: Represents the main application class] */
-class CApplication : public application::basic::CApplication // @AI [tag: application] [llm: core]
+class CApplication : public application::basic::CApplication // @AI [tag: application] [llm: core] [summary: Main application class for FileCleaner tool, singelton node object]
 {
 public:
    // type of mode for the application, Available modes: `review`, `stats`, `search`, `changes`, `audit`, `document`
