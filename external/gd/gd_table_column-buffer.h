@@ -218,7 +218,7 @@ for( int i = 0; i < uRowCount; ++i ) // calculate using simd friendly code
 
  * @CLASS [tag: table] [pattern: container] [summary: Manage column buffer for table] [name: table_column_buffer]
  */
-class table_column_buffer
+class table_column_buffer // @AI [tag: table, dto] [llm: core] [summary: note that there is an alias "table" for this inside the namespace gd::table::dto]
 {
 public:
    /**

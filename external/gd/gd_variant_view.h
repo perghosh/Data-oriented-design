@@ -79,7 +79,7 @@ _GD_BEGIN
  *
  * @CLASS [tag: variant] [pattern: view, value] [summary: variant_view is a non owning view for some extended types and value for primitive types]
  */
-class variant_view
+class variant_view // @AI [tag: variant, view] [llm: core]
 {
 public:
 

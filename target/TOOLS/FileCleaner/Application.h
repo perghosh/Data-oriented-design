@@ -78,7 +78,7 @@ namespace jsoncons {
  *
  \code
  \endcode
- */
+ @CLASS [tag: application] [pattern: facade] [summary: Represents the main application class] */
 class CApplication : public application::basic::CApplication // @AI [tag: application] [llm: core]
 {
 public:

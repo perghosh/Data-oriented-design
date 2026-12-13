@@ -184,7 +184,7 @@ void print( const gd::argument::shared::arguments& arguments_ )
  \code
  \endcode
 @CLASS [tag: arguments] [pattern: container] [summary: packs key values in single buffer, key are not required] [name: arguments] */
-class arguments
+class arguments // @AI [tag: arguments, dictionary] [llm: core]
 {
 public:
    typedef uint8_t            value_type;
@@ -199,9 +199,9 @@ public:
    typedef uint8_t            argument_type;
 
    using tag_view          = gd::types::tag_view;                              // used when working with view objects (not owning its data)
-   using tag_argument      = gd::types::tag_argument;                          // argument related operatiions
+   using tag_argument      = gd::types::tag_argument;                          // argument related operations
    using tag_name          = gd::types::tag_name;                              // there is some name related logic involved
-   using tag_description   = gd::types::tag_description;                       // tag dispatcher where description is usefull
+   using tag_description   = gd::types::tag_description;                       // tag dispatcher where description is useful
    using tag_borrow        = gd::types::tag_borrow;                            // tag dispatcher to borrow memory from external container
    struct tag_no_initializer_list {};                                          // do not select initializer_list versions
    struct tag_internal {};                                                     // tag dispatcher for internal use

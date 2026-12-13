@@ -1,3 +1,5 @@
+// @FILE [tag: arguments, dictionary] [pattern: buffer] [summary: Shared functions for packing primitive and common derived values into a byte buffer for efficient storage and access] [type: header] [name: gd_arguments_shared.cpp]
+
 /**
  * \file gd_arguments_shared.cpp
  * 
@@ -11,7 +13,7 @@
  * - `0TAG0insert.arguments` - Insert operations
  * - `0TAG0merge.arguments` - Merge operations
  * - `0TAG0find.arguments` - Find operations
- * - `0TAG0print.arguments` - Find operations
+ * - `0TAG0print.arguments` - Print operations
  */
 
 #include <bit>

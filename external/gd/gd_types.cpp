@@ -1,3 +1,5 @@
+// @FILE [tag: gd, type, system] [pattern: type] [summary: definitions for gd type system] [type: source] [name: gd_types.cpp]
+
 /**
  * \file gd_types.cpp
  * 

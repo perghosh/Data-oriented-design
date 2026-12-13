@@ -1,5 +1,7 @@
 // @FILE [tag: string, utf8] [description: Lots of string methods with focus on utf8 formating] [type: header] [name: gd_utf8.h]
 
+// @AI [tag: string, utf8] [description: Lots of string methods with focus on utf8 and ascii string logic] [type: header] [name: gd_utf8.h]
+
 /*
 ## Overview
 | Name | Description |

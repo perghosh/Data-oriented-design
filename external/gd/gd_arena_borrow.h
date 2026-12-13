@@ -1,3 +1,5 @@
+// @FILE [tag: arena, borrow] [pattern: allocator] [summary: A simple arena allocator with fixed capacity that can borrow or own memory] [type: header] [name: gd_arena_borrow.h]
+
 #pragma once
 
 #include "gd_compiler.h"

@@ -244,7 +244,7 @@ class variant_view;
  \code
  \endcode
  */
-class variant
+class variant // @AI [tag: variant] [llm: core]
 {
 public:
    /*-----------------------------------------*/ /**

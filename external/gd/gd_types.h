@@ -369,7 +369,7 @@ inline unsigned detect_ctypegroup_g( const std::string_view& stringText ) { retu
  * Using these numbers as a form of meta data in code, it will simply
  * to make code more compatible. Simplify to move data between objects.
  */
-enum enumTypeNumber
+enum enumTypeNumber  // @AI [tag: gd, type, number] [llm: core] [summary: type numbers for common data types, this is central to gd code]
 {
    // ## primitive types
    eTypeNumberUnknown      = 0,

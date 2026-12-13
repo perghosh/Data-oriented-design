@@ -1,4 +1,4 @@
-// @FILE [tag: arguments, helper, template] [description: Helper objects that wrap arguments objects] [type: header]
+// @FILE [tag: arguments, dictionary, helper, template] [description: Helper objects that wrap arguments objects] [type: header] [name: gd_arguments_facade.h]
 
 #pragma once
 
