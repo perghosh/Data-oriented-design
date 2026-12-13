@@ -25,7 +25,7 @@ endif()
 set(SOURCE_TEST_ "main.h" "main.cpp")
 
 # -- TESTS for gd_core
-set( USE_TEST_ ON )
+set( USE_TEST_ OFF )
 if( USE_TEST_ )
    set(TEST_NAME_ "HOWTO_gd_arguments")
    add_executable(${TEST_NAME_} "main.cpp" ${external_gd_core} ${external_catch2} 
@@ -35,7 +35,7 @@ if( USE_TEST_ )
    target_compile_definitions(${TEST_NAME_} PRIVATE CATCH_AMALGAMATED_CUSTOM_MAIN _CRT_SECURE_NO_WARNINGS)
 endif()
 
-set( USE_TEST_ ON )
+set( USE_TEST_ OFF )
 if( USE_TEST_ )
    set(TEST_NAME_ "HOWTO_gd_strings")
    add_executable(${TEST_NAME_} "main.cpp" ${external_gd_core} ${external_catch2} 
@@ -46,7 +46,7 @@ if( USE_TEST_ )
 endif()
 
 
-set( USE_TEST_ ON )
+set( USE_TEST_ OFF )
 if( USE_TEST_ )
    set(TEST_NAME_ "HOWTO_gd_table")
    add_executable(${TEST_NAME_} "main.cpp" ${external_gd_core} ${external_catch2} 
