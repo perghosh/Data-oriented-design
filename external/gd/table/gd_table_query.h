@@ -25,6 +25,8 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -132,7 +134,7 @@ uint64_t lower_bound_ascending( const TABLE& table_, unsigned uColumn, uint64_t 
 }
 
 /** --------------------------------------------------------------------------- upper_bound_ascending
- * @brief Finds the first row above a value in ascending order.
+ * @brief Finds the first row above a value in ascending order. If no row is above the value, returns -1.
  * @tparam TABLE table type.
  * @param table_ sorted table to inspect.
  * @param uColumn sorted column.
@@ -142,8 +144,9 @@ uint64_t lower_bound_ascending( const TABLE& table_, unsigned uColumn, uint64_t 
  * @return The first row whose value is greater than the bound.
  */
 template<typename TABLE>
-uint64_t upper_bound_ascending( const TABLE& table_, unsigned uColumn, uint64_t uBegin, uint64_t uEnd, const gd::variant_view& variantviewValue )
+int64_t upper_bound_ascending( const TABLE& table_, unsigned uColumn, uint64_t uBegin, uint64_t uEnd, const gd::variant_view& variantviewValue )
 {
+   const uint64_t uSearchEnd = uEnd;
    while( uBegin < uEnd )
    {
       uint64_t uMiddle = uBegin + ( uEnd - uBegin ) / 2;
@@ -152,11 +155,11 @@ uint64_t upper_bound_ascending( const TABLE& table_, unsigned uColumn, uint64_t 
       else uBegin = uMiddle + 1;
    }
 
-   return uBegin;
+   return (uBegin < uSearchEnd) ? static_cast<int64_t>( uBegin ) : -1;
 }
 
 /** --------------------------------------------------------------------------- lower_bound_descending
- * @brief Finds the first row at or below a value in descending order.
+ * @brief Finds the first row at or below a value in descending order. If no row is at or below the value, returns -1.
  * @tparam TABLE table type.
  * @param table_ sorted table to inspect.
  * @param uColumn sorted column.
@@ -166,7 +169,7 @@ uint64_t upper_bound_ascending( const TABLE& table_, unsigned uColumn, uint64_t 
  * @return The first row whose value is not greater than the bound.
  */
 template<typename TABLE>
-uint64_t lower_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t uBegin, uint64_t uEnd, const gd::variant_view& variantviewValue )
+int64_t lower_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t uBegin, uint64_t uEnd, const gd::variant_view& variantviewValue )
 {
    while( uBegin < uEnd )
    {
@@ -176,7 +179,7 @@ uint64_t lower_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t
       else uEnd = uMiddle;
    }
 
-   return uBegin;
+   return (uBegin < uEnd) ? uBegin : -1;
 }
 
 /** --------------------------------------------------------------------------- upper_bound_descending
@@ -190,7 +193,7 @@ uint64_t lower_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t
  * @return The first row whose value is less than the bound.
  */
 template<typename TABLE>
-uint64_t upper_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t uBegin, uint64_t uEnd, const gd::variant_view& variantviewValue )
+int64_t upper_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t uBegin, uint64_t uEnd, const gd::variant_view& variantviewValue )
 {
    while( uBegin < uEnd )
    {
@@ -200,10 +203,13 @@ uint64_t upper_bound_descending( const TABLE& table_, unsigned uColumn, uint64_t
       else uBegin = uMiddle + 1;
    }
 
-   return uBegin;
+   return (uBegin < uEnd) ? uBegin : -1;
 }
 
-}
+} // namespace detail
+
+template<typename TABLE>
+std::vector<uint64_t> find_exact( const TABLE& table_, uint64_t uFrom, uint64_t uCount, unsigned uColumn, const gd::variant_view& variantviewValue );
 
 /** --------------------------------------------------------------------------- find_between
  * @brief Finds all rows whose column value is inside an inclusive range in an unsorted table.
@@ -271,7 +277,8 @@ std::vector<uint64_t> find_between( const TABLE& table_, unsigned uColumn, const
    if( bAscending == true )
    {
       uBegin = detail::lower_bound_ascending( tableQuery, uColumn, 0, tableQuery.get_row_count(), variantviewBegin );
-      uEnd = detail::upper_bound_ascending( tableQuery, uColumn, uBegin, tableQuery.get_row_count(), variantviewEnd );
+      int64_t iEnd = detail::upper_bound_ascending( tableQuery, uColumn, uBegin, tableQuery.get_row_count(), variantviewEnd );
+      uEnd = (iEnd == -1) ? tableQuery.get_row_count() : static_cast<uint64_t>( iEnd );
    }
    else
    {
@@ -371,14 +378,7 @@ template<typename TABLE>
 std::vector<uint64_t> find_equal( const TABLE& table_, unsigned uColumn, const gd::variant_view& variantviewValue )
 {
    const auto& tableQuery = detail::get_table( table_ );                                           assert( uColumn < tableQuery.get_column_count() );
-   std::vector<uint64_t> vectorRow;
-
-   for( uint64_t uRow = 0; uRow < tableQuery.get_row_count(); uRow++ )
-   {
-      if( detail::is_exact( tableQuery, uRow, uColumn, variantviewValue ) == true ) vectorRow.push_back( uRow );
-   }
-
-   return vectorRow;
+   return find_exact( tableQuery, 0, tableQuery.get_row_count(), uColumn, variantviewValue );
 }
 
 /** --------------------------------------------------------------------------- find_equal
@@ -649,6 +649,38 @@ std::vector<uint64_t> find_match( const TABLE& table_, const std::vector<std::pa
 }
 
 /** --------------------------------------------------------------------------- find_exact
+ * @brief Finds rows in a range whose column value equals an exact value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param uFrom first row index to inspect.
+ * @param uCount number of consecutive rows to inspect.
+ * @param uColumn column to inspect.
+ * @param variantviewValue exact value.
+ * @return Matching row indices in table order.
+ */
+template<typename TABLE>
+std::vector<uint64_t> find_exact( const TABLE& table_, uint64_t uFrom, uint64_t uCount, unsigned uColumn, const gd::variant_view& variantviewValue )
+{
+   const auto& tableQuery = detail::get_table( table_ );
+   uint64_t uRowCount = tableQuery.get_row_count();
+                                                                                                    assert( uColumn < tableQuery.get_column_count() );
+   assert( uFrom <= uRowCount );
+   if( uFrom > uRowCount ) return {};
+
+   uint64_t uAvailableCount = uRowCount - uFrom;
+   assert( uCount <= uAvailableCount );
+   uCount = ( uCount < uAvailableCount ) ? uCount : uAvailableCount;
+
+   std::vector<uint64_t> vectorRow;
+   vectorRow.reserve( static_cast<std::size_t>( uCount ) );
+   for( uint64_t uRow = uFrom; uRow < uFrom + uCount; uRow++ )
+   {
+      if( detail::is_exact( tableQuery, uRow, uColumn, variantviewValue ) == true ) vectorRow.push_back( uRow );
+   }
+   return vectorRow;
+}
+
+/** --------------------------------------------------------------------------- find_exact
  * @brief Compatibility alias for the exact-value query family.
  * @tparam TABLE table or aggregate adapter type.
  * @param table_ table to inspect.
@@ -660,14 +692,25 @@ template<typename TABLE>
 std::vector<uint64_t> find_exact( const TABLE& table_, unsigned uColumn, const gd::variant_view& variantviewValue )
 {
    const auto& tableQuery = detail::get_table( table_ );                                           assert( uColumn < tableQuery.get_column_count() );
-   std::vector<uint64_t> vectorRow;
+   return find_exact( tableQuery, 0, tableQuery.get_row_count(), uColumn, variantviewValue );
+}
 
-   for( uint64_t uRow = 0; uRow < tableQuery.get_row_count(); uRow++ )
-   {
-      if( detail::is_exact( tableQuery, uRow, uColumn, variantviewValue ) == true ) vectorRow.push_back( uRow );
-   }
-
-   return vectorRow;
+/** --------------------------------------------------------------------------- find_exact
+ * @brief Finds rows in a range whose named column value equals an exact value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param uFrom first row index to inspect.
+ * @param uCount number of consecutive rows to inspect.
+ * @param stringColumn column name to inspect.
+ * @param variantviewValue exact value.
+ * @return Matching row indices in table order.
+ */
+template<typename TABLE>
+std::vector<uint64_t> find_exact( const TABLE& table_, uint64_t uFrom, uint64_t uCount, std::string_view stringColumn, const gd::variant_view& variantviewValue )
+{
+   const auto& tableQuery = detail::get_table( table_ );
+   unsigned uColumn = tableQuery.column_get_index( stringColumn );                                 assert( uColumn != (unsigned)-1 );
+   return find_exact( tableQuery, uFrom, uCount, uColumn, variantviewValue );
 }
 
 /** --------------------------------------------------------------------------- find_exact
@@ -683,7 +726,7 @@ std::vector<uint64_t> find_exact( const TABLE& table_, std::string_view stringCo
 {
    const auto& tableQuery = detail::get_table( table_ );
    unsigned uColumn = tableQuery.column_get_index( stringColumn );                                 assert( uColumn != (unsigned)-1 );
-   return find_exact( table_, uColumn, variantviewValue );
+   return find_exact( tableQuery, 0, tableQuery.get_row_count(), uColumn, variantviewValue );
 }
 
 /** --------------------------------------------------------------------------- find_exact
@@ -698,18 +741,18 @@ template<typename TABLE>
 std::vector<uint64_t> find_exact( const TABLE& table_, unsigned uColumn, const std::vector<gd::variant_view>& vectorValue )
 {
    const auto& tableQuery = detail::get_table( table_ );                                           assert( uColumn < tableQuery.get_column_count() );
-   std::vector<uint64_t> vectorRow;
+   std::vector<bool> vectorMatched( static_cast<std::size_t>( tableQuery.get_row_count() ), false );
 
+   for( const gd::variant_view& variantviewValue : vectorValue )
+   {
+      std::vector<uint64_t> vectorRow = find_exact( tableQuery, 0, tableQuery.get_row_count(), uColumn, variantviewValue );
+      for( uint64_t uRow : vectorRow ) vectorMatched[static_cast<std::size_t>( uRow )] = true;
+   }
+
+   std::vector<uint64_t> vectorRow;
    for( uint64_t uRow = 0; uRow < tableQuery.get_row_count(); uRow++ )
    {
-      for( const gd::variant_view& variantviewValue : vectorValue )
-      {
-         if( detail::is_exact( tableQuery, uRow, uColumn, variantviewValue ) == true )
-         {
-            vectorRow.push_back( uRow );
-            break;
-         }
-      }
+      if( vectorMatched[static_cast<std::size_t>( uRow )] == true ) vectorRow.push_back( uRow );
    }
 
    return vectorRow;
@@ -736,23 +779,84 @@ std::vector<uint64_t> find_exact( const TABLE& table_, std::string_view stringCo
  * @tparam TABLE table or aggregate adapter type.
  * @param table_ table to inspect.
  * @param uColumn column to inspect.
- * @param vectorRow row indices to inspect.
+ * @param spanRow row indices to inspect.
  * @param variantviewValue exact value.
- * @return Matching row indices in the same order as `vectorRow`.
+ * @return Matching row indices in the same order as `spanRow`.
  */
 template<typename TABLE>
-std::vector<uint64_t> find_exact( const TABLE& table_, unsigned uColumn, const std::vector<uint64_t>& vectorRow, const gd::variant_view& variantviewValue )
+std::vector<uint64_t> find_exact( const TABLE& table_, unsigned uColumn, const std::span<const uint64_t>& spanRow, const gd::variant_view& variantviewValue )
 {
    const auto& tableQuery = detail::get_table( table_ );                                            assert( uColumn < tableQuery.get_column_count() );
    std::vector<uint64_t> vectorResult;
-   vectorResult.reserve( vectorRow.size() );
+   vectorResult.reserve( spanRow.size() );
 
-   for( uint64_t uRow : vectorRow )
+   for( uint64_t uRow : spanRow )
    {                                                                                                assert( uRow < tableQuery.get_row_count() );
       if( detail::is_exact( tableQuery, uRow, uColumn, variantviewValue ) == true ) vectorResult.push_back( uRow );
    }
 
    return vectorResult;
+}
+
+/** --------------------------------------------------------------------------- find_exact
+ * @brief Filters selected rows by one exact named-column value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param spanRow row indices to inspect.
+ * @param stringColumn column name to inspect.
+ * @param variantviewValue exact value.
+ * @return Matching row indices in the same order as `spanRow`.
+ */
+template<typename TABLE>
+std::vector<uint64_t> find_exact( const TABLE& table_, const std::span<const uint64_t>& spanRow, std::string_view stringColumn, const gd::variant_view& variantviewValue )
+{
+   const auto& tableQuery = detail::get_table( table_ );
+   unsigned uColumn = tableQuery.column_get_index( stringColumn );                                 assert( uColumn != (unsigned)-1 );
+   return find_exact( tableQuery, uColumn, spanRow, variantviewValue );
+}
+
+/** --------------------------------------------------------------------------- find_if
+ * @brief Filters selected rows by a callback that compares each exact column value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param uColumn column to inspect.
+ * @param spanRow row indices to inspect.
+ * @param callback_ callback receiving the cell value, row index, and break flag.
+ * @return Matching row indices in the same order as `spanRow`.
+ */
+template<typename TABLE>
+std::vector<uint64_t> find_if( const TABLE& table_, unsigned uColumn, const std::span<const uint64_t>& spanRow, std::function<bool( const gd::variant_view&, uint64_t, bool& )> callback_ )
+{
+   const auto& tableQuery = detail::get_table( table_ );                                            assert( uColumn < tableQuery.get_column_count() );
+   std::vector<uint64_t> vectorResult;
+
+   for( uint64_t uRow : spanRow )
+   {
+      assert( uRow < tableQuery.get_row_count() );
+      bool bBreak = false;
+      gd::variant_view variantviewValue = tableQuery.cell_get_variant_view( uRow, uColumn );
+      if( callback_( variantviewValue, uRow, bBreak ) == true ) vectorResult.push_back( uRow );
+      if( bBreak == true ) break;
+   }
+
+   return vectorResult;
+}
+
+/** --------------------------------------------------------------------------- find_if
+ * @brief Filters selected rows by a callback that compares a named exact column value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param spanRow row indices to inspect.
+ * @param stringColumn column name to inspect.
+ * @param callback_ callback receiving the cell value, row index, and break flag.
+ * @return Matching row indices in the same order as `spanRow`.
+ */
+template<typename TABLE>
+std::vector<uint64_t> find_if( const TABLE& table_, const std::span<const uint64_t>& spanRow, std::string_view stringColumn, std::function<bool( const gd::variant_view&, uint64_t, bool& )> callback_ )
+{
+   const auto& tableQuery = detail::get_table( table_ );
+   unsigned uColumn = tableQuery.column_get_index( stringColumn );                                 assert( uColumn != (unsigned)-1 );
+   return find_if( tableQuery, uColumn, spanRow, callback_ );
 }
 
 /** --------------------------------------------------------------------------- find_exact

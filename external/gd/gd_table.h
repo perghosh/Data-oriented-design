@@ -643,11 +643,11 @@ struct rows
 };
 
 
-/**
+/** ---------------------------------------------------------------------------
  * @brief range object works on a range area in table
  *
  * range holds top left and bottom right position.
- */
+ @CLASS [tag:range] [pattern: value] [summary: range object works on a range area in table] [jump: range__] */
 struct range
 {
    // ## iterators ---------------------------------------------------------------
@@ -714,6 +714,9 @@ struct range
    range( uint64_t uRow, unsigned uColumn ) : m_uRow1{ uRow }, m_uColumn1{ uColumn }, m_uRow2{ (uint64_t)-1 }, m_uColumn2{ (unsigned)-1 } {}
    range( uint64_t uRow1, unsigned uColumn1, uint64_t uRow2, unsigned uColumn2 ) : m_uRow1{ uRow1 }, m_uColumn1{ uColumn1 }, m_uRow2{ uRow2 }, m_uColumn2{ uColumn2 } {}
 
+   range( uint64_t uRow1, uint64_t uRow2, tag_rows ) : m_uRow1{ uRow1 }, m_uColumn1{ (unsigned)-1 }, m_uRow2{ uRow2 }, m_uColumn2{ (unsigned)-1 } { assert( uRow1 <= uRow2 ); }
+   range( std::pair<uint64_t, uint64_t> pairRows, tag_rows ) : m_uRow1{ pairRows.first }, m_uColumn1{ (unsigned)-1 }, m_uRow2{ pairRows.second }, m_uColumn2{ (unsigned)-1 } { assert( pairRows.first <= pairRows.second ); }
+
    range( const range& o ) = default;
    range& operator=( const range& o ) = default;
 
@@ -737,9 +740,13 @@ struct range
    void c2( uint32_t uColumn ) { m_uColumn2 = uColumn; }
 
 
+   uint64_t top() const noexcept { return m_uRow1; }
    void top( uint64_t uRow ) { m_uRow1 = uRow; }
+   uint64_t bottom() const noexcept { return m_uRow2; }
    void bottom( uint64_t uRow ) { m_uRow2 = uRow; }
+   uint32_t left() const noexcept { return m_uColumn1; }
    void left( uint32_t uColumn ) { m_uColumn1 = uColumn; }
+   uint32_t right() const noexcept { return m_uColumn2; }
    void right( uint32_t uColumn ) { m_uColumn2 = uColumn; }
 
    uint64_t height() const noexcept { assert( empty() == false ); return (m_uRow2 - m_uRow1) + 1; }
