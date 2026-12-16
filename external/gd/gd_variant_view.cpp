@@ -29,6 +29,36 @@ _GD_BEGIN
 using namespace variant_type;
 
 
+namespace {
+
+   /** -------------------------------------------------------------------------
+ * @brief Parse an integer from an exact, possibly non-null-terminated character range.
+ * @tparam IntegerT Signed or unsigned integer type.
+ * @param piszBegin First character.
+ * @param uLength Number of characters in the range.
+ * @return Parsed integer, or zero for invalid input, overflow, or trailing characters.
+ */
+template<typename IntegerT>
+IntegerT parse_integer_s(const char* piszBegin, size_t uLength) noexcept
+{
+   if(piszBegin == nullptr || uLength == 0) return {};
+   if(*piszBegin == '+')
+   {
+      ++piszBegin;
+      --uLength;
+      if(uLength == 0) return {};
+   }
+
+   IntegerT integerValue{};
+   const char* piszEnd = piszBegin + uLength;
+   const auto result = std::from_chars(piszBegin, piszEnd, integerValue);
+   if(result.ec != std::errc{} || result.ptr != piszEnd) return {};
+   return integerValue;
+}
+
+} // namespace
+
+
 bool variant_view::get_bool() const
 {
    switch( type_number() )
@@ -78,7 +108,7 @@ int variant_view::get_int() const
    case eTypeNumberGuid        : return 0;
    case eTypeNumberBinary      : return 0;
    case eTypeNumberUtf8String  : 
-   case eTypeNumberString      : return atoi( m_V.pbsz );
+   case eTypeNumberString      : return parse_integer_s<int>(m_V.pbsz, length());
 #if defined(_MSC_VER)
    case eTypeNumberWString     : return _wtoi( m_V.pwsz );
 #else   
@@ -110,7 +140,7 @@ unsigned int variant_view::get_uint() const
    case eTypeNumberGuid        : return 0;
    case eTypeNumberBinary      : return 0;
    case eTypeNumberUtf8String  : 
-   case eTypeNumberString      : return (unsigned int)atoi( m_V.pbsz );
+   case eTypeNumberString      : return parse_integer_s<unsigned int>(m_V.pbsz, length());
 #if defined(_MSC_VER)
    case eTypeNumberWString     : return (unsigned int)_wtoi( m_V.pwsz );
 #else   
@@ -144,7 +174,7 @@ int64_t variant_view::get_int64() const
    case eTypeNumberGuid        : return 0;
    case eTypeNumberBinary      : return 0;
    case eTypeNumberUtf8String  : 
-   case eTypeNumberString      : return atoll( m_V.pbsz );// _atoi64( m_V.pbsz ); #GCC
+   case eTypeNumberString      : return parse_integer_s<int64_t>(m_V.pbsz, length());
    case eTypeNumberWString     : return std::wcstoll( m_V.pwsz, 0, 10 );
    //case eTypeNumberUtf32String : return _wtoi64( m_V.pwsz );                   // #TODO fix this
    default:                                                                                        assert( false );
@@ -173,12 +203,7 @@ uint64_t variant_view::get_uint64() const
    case eTypeNumberGuid        : return 0;
    case eTypeNumberBinary      : return 0;
    case eTypeNumberUtf8String  : 
-   case eTypeNumberString      :
-   {
-      uint64_t v_;      
-      std::from_chars( m_V.pbsz, m_V.pbsz + length(), v_ );
-      return v_;
-   }
+   case eTypeNumberString      : return parse_integer_s<uint64_t>(m_V.pbsz, length());
    case eTypeNumberWString     : return (uint64_t)std::wcstoll( m_V.pwsz, 0, 10 );
    //case eTypeNumberUtf32String : return _wtoi64( m_V.pwsz );                   // #TODO fix this
    default:                                                                                        assert( false );
