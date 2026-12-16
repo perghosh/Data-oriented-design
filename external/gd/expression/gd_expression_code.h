@@ -400,7 +400,8 @@ struct code
 /// @brief compile from std::string_view - thin redirect to pointer overload
 inline std::pair<bool, std::string> code::compile(const std::string_view& stringSource, runtime& runtime_)
 {
-   return compile(stringSource.data(), stringSource.data() + stringSource.size(), runtime_);
+   const char* piszBegin = stringSource.empty() ? "" : stringSource.data();
+   return compile(piszBegin, piszBegin + stringSource.size(), runtime_);
 }
 
 /// @brief compile Lua source from std::string_view

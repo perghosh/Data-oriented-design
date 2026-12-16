@@ -171,13 +171,16 @@ TEST_CASE("[benchmark] Lua sol2 vs GD expression", "[benchmark]")
       [&]()
       {
          gd::expression::code codeNew_;
-         assert(codeNew_.compile("x = 1 + 2 * 3", runtime_).first);
+         auto [bCompiled, stringCompileError] = codeNew_.compile("x = 1 + 2 * 3", runtime_);
+         if( bCompiled == false ) { FAIL("GD script compile: " << stringCompileError); }
          gd::expression::value valueResultNew_;
-         assert(codeNew_.execute(runtime_, &valueResultNew_).first);
+         auto [bExecuted, stringExecuteError] = codeNew_.execute(runtime_, &valueResultNew_);
+         if( bExecuted == false ) { FAIL("GD script execute: " << stringExecuteError); }
          const gd::expression::value valueX_( runtime_.get_variable( static_cast<size_t>(iXIndex) ) );
          iSinkGd = valueX_.as_integer();
          return valueX_.as_integer();
       }, uRunIterations, uWarmupCount);
+   REQUIRE(iSinkGd == 7);
 
    // ------------------------- 3. steady-state simple expression (Lua pre-compiled call vs GD parse+eval)
    const auto resultLuaExpr = gd::benchmark::run_s(
@@ -209,7 +212,8 @@ TEST_CASE("[benchmark] Lua sol2 vs GD expression", "[benchmark]")
       [&]()
       {
          gd::expression::value valueLast_;
-         assert(codeLoopPure_.execute(runtime_, &valueLast_).first);
+         auto [bExecuted, stringExecuteError] = codeLoopPure_.execute(runtime_, &valueLast_);
+         if( bExecuted == false ) { FAIL("GD pure loop execute: " << stringExecuteError); }
          const gd::expression::value valueTotal_( runtime_.get_variable( static_cast<size_t>(iTotalIndex) ) );
          iSinkGd = valueTotal_.as_integer();
          return valueTotal_.as_integer();
@@ -228,7 +232,8 @@ TEST_CASE("[benchmark] Lua sol2 vs GD expression", "[benchmark]")
       [&]()
       {
          gd::expression::value valueLast_;
-         assert(codeLoopCall_.execute(runtime_, &valueLast_).first);
+         auto [bExecuted, stringExecuteError] = codeLoopCall_.execute(runtime_, &valueLast_);
+         if( bExecuted == false ) { FAIL("GD method loop execute: " << stringExecuteError); }
          const gd::expression::value valueTotal_( runtime_.get_variable( static_cast<size_t>(iTotalIndex) ) );
          iSinkGd = valueTotal_.as_integer();
          return valueTotal_.as_integer();

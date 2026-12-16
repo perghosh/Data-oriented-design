@@ -1530,7 +1530,8 @@ value evaluate_operator_g(const std::string_view& stringOperator, value& valueLe
  * @brief Calculates the result of an expression from postfix tokens using runtime context
  * 
  * Evaluates a postfix expression by processing tokens sequentially:
- * - For operators: pops two values from stack, applies operator, pushes result
+ * - For binary operators: pops two values from stack, applies operator, pushes result
+ * - For assignment: pops one value and stores it in the separately tracked destination
  * - For values: pushes token value to stack
  * - For variables: looks up value in runtime context and pushes to stack
  * - For functions: pops arguments, dispatches to registered method, pushes result
@@ -1558,17 +1559,12 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
       switch( token_.get_token_type() )
       {
       case token::token_type_s("OPERATOR"):
-      {                                                                        // @TODO: Some operators need to arguments and there is no check for this at the moment.
-            if( stackValue.size() < 1 )                                        // need at least one value on stack for binary operator
-            {
-               return { false, "[calculate_s] - Not enough values on stack for operator: " + std::string(token_.get_name()) };
-            }
-
+      {
             auto stringOerator = token_.get_name();                            // get operator character
 
             if( stringOerator == "=" )                                         // special case for assignment
-            {                                                                                      assert( stackValue.empty() == false );
-               if(stackValue.size() < 2 ) { return { false, "[calculate_s] - Not enough values on stack for assignment operator" }; }
+            {
+               if(stackValue.empty()) { return { false, "[calculate_s] - Not enough values on stack for assignment operator" }; }
                value value_ = stackValue.top();                                // get stack value, make sure that there are at last one value
                stackValue.pop();                                               // pop it
                if( stringAssignVariable.empty() == false )
@@ -1581,6 +1577,11 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
                   return { false, "[calculate_s] - No variable name for assignment" };
                }
                continue;                                                       // continue to next token
+            }
+
+            if( stackValue.size() < 2 )
+            {
+               return { false, "[calculate_s] - Not enough values on stack for operator: " + std::string(token_.get_name()) };
             }
 
             value valueRight = stackValue.top();                               // get right value

@@ -194,7 +194,7 @@ TEST_CASE("[benchmark] cost of an if, by how predictable it is", "[benchmark]")
 
 
 
-TEST_CASE("[benchmark] int32 aligned vs misaligned", "[.benchmark]")
+TEST_CASE("[benchmark] int32 aligned vs misaligned", "[benchmark]")
 {
    constexpr size_t uValueCount = 16'777'216;                                 // 64 MB per buffer
    constexpr size_t uOffsetMisaligned = 1;
@@ -272,7 +272,7 @@ TEST_CASE("[benchmark] int32 aligned vs misaligned", "[.benchmark]")
 }
 
 // ============================================================================
-TEST_CASE("[benchmark] int32 aligned vs misaligned (L2)", "[.benchmark]")
+TEST_CASE("[benchmark] int32 aligned vs misaligned (L2)", "[benchmark]")
 {
    constexpr size_t uValueCount = 262'144;
    constexpr size_t uOffsetMisaligned = 1;
@@ -351,7 +351,7 @@ TEST_CASE("[benchmark] int32 aligned vs misaligned (L2)", "[.benchmark]")
 
 
 
-TEST_CASE("[benchmark] arguments find", "[.benchmark]")
+TEST_CASE("[benchmark] arguments find", "[benchmark]")
 {
    gd::argument::arguments argumentsCompact;          // compact, no alignment
    gd::argument::shared::arguments argumentsShared;   // shared, each value aligned to 4 bytes
@@ -453,7 +453,7 @@ TEST_CASE("[benchmark] arguments find", "[.benchmark]")
 }
 
 // ============================================================================
-TEST_CASE("[benchmark] arguments", "[.benchmark]")
+TEST_CASE("[benchmark] arguments", "[benchmark]")
 {
    using namespace gd::argument::shared;
 
@@ -517,7 +517,7 @@ TEST_CASE("[benchmark] arguments", "[.benchmark]")
 }
 
 // ============================================================================
-TEST_CASE("[benchmark] hot and cold", "[.benchmark]")
+TEST_CASE("[benchmark] hot and cold", "[benchmark]")
 {
    constexpr unsigned uRunIterations = 100;
    constexpr unsigned uWarmupCount = 3;

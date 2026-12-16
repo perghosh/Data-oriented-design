@@ -518,6 +518,20 @@ std::pair<const char*, const char*> code::set_source(const char* piszBegin, cons
    return { m_pSource.get(), m_pSource.get() + uLength };
 }
 
+/** ------------------------------------------------------------------------- compile
+ * @brief Compile source text supplied as a null-terminated C string.
+ *
+ * @param piszSource null-terminated source text
+ * @param runtime_ runtime context
+ * @return { true, "" } on success, { false, error-message } on failure
+ */
+std::pair<bool, std::string> code::compile(const char* piszSource, runtime& runtime_)
+{
+   assert(piszSource != nullptr);
+   if(piszSource == nullptr) { return { false, "[code::compile] null source string" }; }
+   return compile(piszSource, piszSource + std::strlen(piszSource), runtime_);
+}
+
 
 namespace {
    enum class enumCodeKeyword : int32_t { eKeywordNone = 0, eKeywordBegin, eKeywordBreak_, eKeywordContinue, eKeywordElse, eKeywordEnd, eKeywordFor, eKeywordFunction, eKeywordIf, eKeywordReturn, eKeywordWhile, };
