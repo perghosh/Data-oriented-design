@@ -6,9 +6,8 @@ description: Use when searching for AI-marked code, critical code, TODOs, deprec
 # Tag-based search with cleaner
 
 The codebase uses structured tags in comments to mark code that needs
-special attention. All tags live in comments — either on their own line
-or as end-of-line comments on a declaration. `--segment comment` matches
-the full line in both cases, so no special handling is needed.
+special attention inside comment areas. `--segment comment` matches
+the full line in both cases, no special handling is needed.
 
 ## Tag reference
 
@@ -21,19 +20,14 @@ the full line in both cases, so no special handling is needed.
 | `@OPTIMIZED` | Own comment line | Performance-optimized code | Do NOT "improve" without request |
 | `@DEPRECATED` | Own comment line | Code no longer in use | Avoid; suggest alternatives |
 | `@TODO` | Own comment line | Task to complete | Mention in review, do not auto-fix |
-| `@DEBUG` | Own comment line | Debug-only code | Ignore in production context |
 | `@API` | Own comment line | Method or method group | Use for API documentation |
 | `@PROJECT` / `@TASK` | Own comment line | Project management | For task tracking |
 
-## Find AI-marked code (read first)
+## Find AI-marked code
 
-`@AI` marks core classes and methods. Read these before other code in the
-same area.
+`@AI` marks important classes and methods. 
 
     & 'cleaner' list "*.h;*.hpp" -R --pattern "@AI" --segment comment --max 100 -llm --current-directory "<folder>"
-
-The output shows the full declaration line, including the class name and
-the `[summary:]` field.
 
 ### @AI field reference
 
@@ -41,8 +35,24 @@ the `[summary:]` field.
 |---|---|---|
 | `[tag: gd, ...]` | `gd` prefix means "core library"; the rest is the specific domain | `[tag: gd, arguments]` |
 | `[tag: ...]` | Domain tags, comma-separated (without `gd` prefix for project code) | `[tag: table, dto]` |
-| `[llm: core]` | Priority level (`core` is the only level used today) | `[llm: core]` |
-| `[summary: ...]` | Short explanation, often disambiguating | `[summary: note that there is an alias "table"...]` |
+| `[llm: core]` | Essential code — read first | `[llm: core]` |
+| `[llm: context]` | Important in a specific context — see `[summary:]` for trigger | `[llm: context]` |
+| `[llm: normal]` | Regular code — read when relevant (default if missing) | `[llm: normal]` |
+| `[llm: edge]` | Edge case — only when debugging or reviewing | `[llm: edge]` |
+| `[llm: ignore]` | Not relevant for AI | `[llm: ignore]` |
+| `[summary: ...]` | For `core`: description. For `context`: description + trigger | `[summary: Read when adding a CLI option.]` |
+
+### Context-level code
+
+`[llm: context]` marks code that is important in a specific situation but not
+central to the codebase. The `[summary:]` field should say **both** what the
+code does **and** when to read it:
+
+    // @AI [tag: terminal, options] [llm: context] [summary: Initializes CLI options. Read when adding a command or option.]
+    void Application::InitializeApplicationOptions_s(...)
+
+Read `context`-level code when the trigger in `[summary:]` matches your task.
+Otherwise, skip it.
 
 ### Multiple @AI markers
 
@@ -53,7 +63,6 @@ declaration line:
     class arguments // @AI [tag: arguments, dictionary] [llm: core]
 
 The first marks the group or section; the second marks the class itself.
-Read both when orienting.
 
 ### Same class name, different files
 
@@ -69,8 +78,6 @@ which class is meant.
 
     & 'cleaner' list "*.h;*.cpp" -R --pattern "@CRITICAL;@NOTE;@OPTIMIZED;@DEPRECATED" --segment comment --max 100 -llm --current-directory "<folder>"
 
-Use this when reviewing code or planning changes.
-
 ## Find TODOs
 
     & 'cleaner' list "*.h;*.cpp" -R --pattern "@TODO" --segment comment --max 200 -llm --current-directory "<folder>"
@@ -82,12 +89,7 @@ Tags on their own comment line (e.g. `@TODO`, `@CRITICAL`, `@NOTE`) sit
 
     & 'cleaner' list "*.h;*.cpp" -R --pattern "@TODO" --context 0,5 --segment comment --max 200 -llm --current-directory "<folder>"
 
-This shows the tag line plus the 5 lines below it, which is usually enough
-to see the declaration or statement the tag refers to.
-
 ## Filter on field value (requires regex)
-
-To find classes using a specific design pattern:
 
     & 'cleaner' list "*.h;*.hpp" -R --rpattern "@CLASS.*\[pattern:.*facade.*\]" --segment comment --max 100 -llm --current-directory "<folder>"
 
@@ -108,11 +110,12 @@ that is CMD syntax and will fail in PowerShell.
 3. Add `--context 0,5` when you need to see the code below a tag.
 4. Use `-llm` — it shows the full line, including the entire `[summary:]`
    field. Without `-llm`, long lines are truncated.
-5. `@AI` means: this is core code. Read it before other code in the area.
+5. `@AI [llm: core]` means: read first. `[llm: context]` means: read only when
+   the trigger in `[summary:]` matches your task. `[llm: ignore]` means: skip.
 6. `@CRITICAL` means: be careful. Do not modify without explicit request.
 7. `@OPTIMIZED` means: deliberately written this way. Do not "improve" it.
-8. `@DEPRECATED` means: no longer used. Suggest alternatives, do not use it.
-9. `@TODO` is a reminder, not a bug. Mention it, do not fix it automatically.
+8. `@DEPRECATED` means: no longer used.
+9. `@TODO` is a reminder, not a bug.
 10. Always set `--current-directory` and `--max`.
 11. For file/class overview, use `cleaner-files` instead — this skill is for
     action signals only. For methods and members, use `cleaner-search`.
