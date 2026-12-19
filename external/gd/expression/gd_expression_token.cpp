@@ -1602,6 +1602,12 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
             auto stringVariable = token_.get_name();
 
             if( token_.is_assign() ) { stringAssignVariable.assign( stringVariable ); } // if this variable is marked for assignment, prepare it for assignment and push empty value to stack, the actual value will be assigned when we process assign operator
+            else if( token_.is_indexed() == true )
+            {
+               auto uIndex = token_.get_index();
+               auto value_ = runtime_.get_variable(uIndex);
+               stackValue.push(value(value_));
+            }
             else
             {
                int iIndex = runtime_.find_variable(stringVariable);
@@ -1609,6 +1615,7 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
                {
                   auto value_ = runtime_.get_variable(iIndex);
                   stackValue.push(value( value_ ));
+                  token_.set_variable_index(iIndex);
                }
                else
                {

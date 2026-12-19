@@ -404,7 +404,7 @@ TEST_CASE("[benchmark] gd-lua large code execution", "[benchmark]")
       runtime_.set_variable("y", int64_t(0));
       runtime_.set_variable("z", int64_t(0));
    };
-   bool bExecutionOk = true;
+   bool bExecutionOk = true; // true if all executions succeeded
    auto execute_ = [&]()
    {
       gd::expression::value result_;
