@@ -99,14 +99,16 @@ struct runtime
 {
    enum enumFlags : unsigned
    {
-      eFlagUnknown = 0x00, ///< no flags
-      eFlagDebug   = 0x01, ///< debug mode enabled
+      eFlagUnknown   = 0x00, ///< no flags
+      eFlagDebug     = 0x01, ///< debug mode enabled
+      eFlagOptimize  = 0x02, ///< optimize mode enabled
    };
 
    enum enumGlobalState : unsigned
    {
       eGlobalStateUnknown = 0x00, ///< unknown state
       eGlobalStateActive  = 0x01, ///< global object is active
+
    };
 
    /**
@@ -162,11 +164,14 @@ struct runtime
 
    ~runtime() {}
    // common copy
-   void common_construct(const runtime& o) { m_vectorVariable = o.m_vectorVariable; m_functionFind = o.m_functionFind; m_stringError = o.m_stringError; }
-   void common_construct(runtime&& o) noexcept { m_vectorVariable = std::move( o.m_vectorVariable ); m_functionFind = std::move( o.m_functionFind ); m_stringError = std::move( o.m_stringError ); }
+   void common_construct(const runtime& o) { m_vectorVariable = o.m_vectorVariable; m_functionFind = o.m_functionFind; m_stringError = o.m_stringError; m_uFlags = o.m_uFlags; }
+   void common_construct(runtime&& o) noexcept { m_vectorVariable = std::move( o.m_vectorVariable ); m_functionFind = std::move( o.m_functionFind ); m_stringError = std::move( o.m_stringError ); m_uFlags = std::move( o.m_uFlags ); }
 
    void set_debug(bool bDebug = true) { if( bDebug ) m_uFlags |= eFlagDebug; else m_uFlags &= ~eFlagDebug; } ///< set debug mode
    bool is_debug() const { return ( m_uFlags & eFlagDebug ) != 0; } ///< check if debug mode is enabled
+
+   void set_optimize(bool bOptimize = true) { if( bOptimize ) m_uFlags |= eFlagOptimize; else m_uFlags &= ~eFlagOptimize; } ///< set optimize mode
+   bool is_optimize() const { return ( m_uFlags & eFlagOptimize ) != 0; } ///< check if optimize mode is enabled
 
    std::vector<std::tuple<unsigned, const method*, std::string>> get_methods() const { return m_vectorMethod; } ///< get all methods
 

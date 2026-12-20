@@ -459,3 +459,59 @@ TEST_CASE( "[expression] create and read", ".[expression]" ) {
       std::cout << "\n\n";
    }
 }
+
+TEST_CASE("[expression] compound assignment", "[expression]")
+{
+   for(bool bOptimize : { false, true })
+   {
+      gd::expression::runtime runtime_;
+      runtime_.set_optimize(bOptimize);
+
+      auto calculate_ = [&](const std::string_view stringExpression, gd::expression::value* pvalueResult)
+      {
+         std::vector<gd::expression::token> vectorToken;
+         auto result_ = gd::expression::token::parse_s(
+            stringExpression, vectorToken, gd::expression::tag_formula{}
+         );
+         if(result_.first == false) { return result_; }
+
+         std::vector<gd::expression::token> vectorCalculate;
+         result_ = gd::expression::token::compile_s(vectorToken, vectorCalculate, gd::expression::tag_postfix{});
+         if(result_.first == false) { return result_; }
+
+         return gd::expression::token::calculate_s(vectorCalculate, pvalueResult, runtime_);
+      };
+
+      gd::expression::value valueResult;
+      auto result_ = calculate_("x = 10; x += 5; x", &valueResult);
+      INFO(result_.second);
+      REQUIRE(result_.first);
+      CHECK(valueResult.get_integer() == 15);
+
+      result_ = calculate_("x = 1; x += 2 * 3; x", &valueResult);
+      INFO(result_.second);
+      REQUIRE(result_.first);
+      CHECK(valueResult.get_integer() == 7);
+
+      result_ = calculate_("x = 10; x -= 3; x", &valueResult);
+      INFO(result_.second);
+      REQUIRE(result_.first);
+      CHECK(valueResult.get_integer() == 7);
+
+      result_ = calculate_("s = 'a'; s += 'b'; s", &valueResult);
+      INFO(result_.second);
+      REQUIRE(result_.first);
+      CHECK(valueResult.get_string() == "ab");
+
+      result_ = calculate_("y += 1", &valueResult);
+      CHECK_FALSE(result_.first);
+      CHECK(result_.second.find("Compound assignment failed for variable: y") != std::string::npos);
+
+      runtime_.set_variable("b", true);
+      result_ = calculate_("b += 1", &valueResult);
+      CHECK_FALSE(result_.first);
+      gd::expression::value valueBoolean(runtime_.get_variable("b"));
+      CHECK(valueBoolean.is_bool());
+      CHECK(valueBoolean.get_bool());
+   }
+}

@@ -25,6 +25,8 @@
 #include <string_view>
 #include <variant>
 
+#include "../gd_types.h"
+
 #ifndef _GD_EXPRESSION_BEGIN
 #define _GD_EXPRESSION_BEGIN namespace gd { namespace expression {
 #define _GD_EXPRESSION_END } }
@@ -35,6 +37,7 @@ _GD_EXPRESSION_BEGIN
 
 #ifdef GD_TYPES_VERSION
    using tag_error = gd::types::tag_error;
+   using tag_default = gd::types::tag_default;
    using tag_optimize = gd::types::tag_optimize;
    using tag_single = gd::types::tag_single;
    using tag_double = gd::types::tag_double;
@@ -42,6 +45,7 @@ _GD_EXPRESSION_BEGIN
    using tag_namespace = gd::types::tag_namespace;
 #else
    struct tag_error {};          ///< error is used in some form
+   struct tag_default {};        ///< default is used in some form
    struct tag_optimize {};       ///< optimize is used in some form;
    struct tag_single {};         ///< single is used in some form;
    struct tag_double {};         ///< double is used in some form;

@@ -53,6 +53,7 @@ end
 )";
 
    gd::expression::runtime runtime_;
+   // runtime_.set_optimize();
    runtime_.add({ (unsigned)gd::expression::uMethodDefaultSize_g, gd::expression::pmethodDefault_g, "" });
    runtime_.add({ (unsigned)gd::expression::uMethodStringSize_g, gd::expression::pmethodString_g, "str" });
    runtime_.add("x", int64_t(0));
@@ -104,12 +105,12 @@ end
     // ## Run benchmark
     const auto resultBenchmark = gd::benchmark::run_prepared_s( setup_, execute_, nullptr, uRunIterations, uWarmupCount);
 
-    CHECK(bExecutionOk);
-    gd::expression::value x_(runtime_.get_variable("x"));
-    CHECK(x_.as_string() == "11");
-     print_result_("expression code execution", resultBenchmark);
+     CHECK(bExecutionOk);
+     gd::expression::value x_(runtime_.get_variable("x"));
+     CHECK(x_.as_string() == "12");
+      print_result_("expression code execution", resultBenchmark);
 
-   //std::string stringCodeDump = code_.dump();
+    //std::string stringCodeDump = code_.dump();
    //std::cout << "Code dump:\n" << stringCodeDump << std::endl;
 
 }
@@ -349,6 +350,7 @@ TEST_CASE("[benchmark] large script gives same result in gd-lua and lua", "[benc
    // ## gd
    const std::string stringGd = generate_script_s(options_, false);
    gd::expression::runtime runtime_;
+   // runtime_.set_optimize();
    register_runtime_s(runtime_);
    gd::expression::code code_;
    auto [bOk, stringError] = code_.compile(stringGd, runtime_);
@@ -376,6 +378,7 @@ TEST_CASE("[benchmark] gd-lua large code execution", "[benchmark]")
    std::cout << "\ngd script size: " << stringCode.size() << " bytes\n";
 
    gd::expression::runtime runtime_;
+   // runtime_.set_optimize();
    register_runtime_s(runtime_);
    gd::expression::code code_;
    auto [bOk, stringError] = code_.compile(stringCode, runtime_);
@@ -516,6 +519,7 @@ TEST_CASE("[benchmark] cold start to executed, gd-lua vs lua", "[benchmark]")
       auto run_gd_ = [&](std::array<int64_t, 3>* parray_) -> bool
       {
          gd::expression::runtime runtime_;
+         // runtime_.set_optimize();
          register_runtime_s(runtime_);
          gd::expression::code code_;
          auto pairCompile = code_.compile(stringGd, runtime_);

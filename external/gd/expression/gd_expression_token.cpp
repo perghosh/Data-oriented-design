@@ -1017,9 +1017,10 @@ std::pair<bool, std::string> token::compile_s(const std::vector<token>& vectorIn
 
       case token_type_s("VARIABLE"):
       {
-         // ## Special handling for variables followed by = operator to treat as assignment rather than comparison
+         // ## Special handling for variables followed by an assignment operator
          auto itPeek = itToken + 1;
-         if( itPeek != vectorIn.end() && itPeek->get_token_type() == token_type_s("OPERATOR") && itPeek->get_name() == "="  )
+         if( itPeek != vectorIn.end() && itPeek->get_token_type() == token_type_s("OPERATOR") &&
+             is_assign_operator_g( itPeek->get_name() ) == true )
          {
             auto tokenAssign = *itToken;
             tokenAssign.set_assign();
@@ -1177,9 +1178,10 @@ std::pair<bool, std::string> token::compile_s(const std::vector<token>& vectorIn
       break;
       case token_type_s("VARIABLE"):
       {
-         // ## Special handling for variables followed by = operator to treat as assignment rather than comparison
+         // ## Special handling for variables followed by an assignment operator
          auto itPeek = itToken + 1;
-         if( itPeek != vectorIn.end() && itPeek->get_token_type() == token_type_s("OPERATOR") && itPeek->get_name() == "=" )
+         if( itPeek != vectorIn.end() && itPeek->get_token_type() == token_type_s("OPERATOR") &&
+             is_assign_operator_g( itPeek->get_name() ) == true )
          {
             auto tokenAssign = *itToken;
             tokenAssign.set_assign();
@@ -1351,7 +1353,8 @@ std::pair<bool, std::string> token::compile_with_precedence_s( const std::vector
       case token_type_s("VARIABLE"):
       {
          auto itPeek = itToken + 1;
-         if( itPeek != vectorIn.end() && itPeek->get_token_type() == token_type_s("OPERATOR") && itPeek->get_name() == "=" )
+         if( itPeek != vectorIn.end() && itPeek->get_token_type() == token_type_s("OPERATOR") &&
+             is_assign_operator_g( itPeek->get_name() ) == true )
          {
             auto tokenAssign = *itToken;
             tokenAssign.set_assign();
@@ -1546,6 +1549,7 @@ value evaluate_operator_g(const std::string_view& stringOperator, value& valueLe
  * @param runtime_ Runtime context for variable resolution
  * @return Pair of success flag and error message (if any)
  */
+/*
 std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_ )
 {
    std::pair<bool, std::string> result_ = { true, "" }; // default result
@@ -1762,6 +1766,7 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
 
    return { true, "" };
 }
+*/
 
 /** -----------------------------------------------------------------------------
  * @brief Calculates the result of an expression from postfix tokens using runtime context
@@ -1775,8 +1780,17 @@ std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vector
  */
 std::pair<bool, std::string> token::calculate_s(const std::vector<token>& vectorToken, value* pvalueResult, runtime& runtime_ )
 {
+   std::pair<bool, std::string> result_;
    vector_local<value, 8> vectorReturn;
-   auto result_ = calculate_s(vectorToken, &vectorReturn, runtime_);
+   if(runtime_.is_optimize() == true)
+   {
+      result_ = calculate_s(vectorToken, &vectorReturn, runtime_, tag_optimize{});
+   }
+   else
+   {
+      result_ = calculate_s(vectorToken, &vectorReturn, runtime_, tag_default{});
+   }
+
    if( result_.first == false ) { return result_; }
    if( vectorReturn.empty() == false )
    {
@@ -2163,6 +2177,7 @@ std::string_view token::operator_s(uint32_t uOperator) {
       case enumOperator::eOperatorNotEqual:          return "!=";
       case enumOperator::eOperatorRightShift:        return ">>";
       case enumOperator::eOperatorRightShiftAssign:  return ">>=";
+      case enumOperator::eOperatorSubtractAssign:    return "-=";
       case enumOperator::eOperatorNone:              return "";
       default:                                       return "";
    }
@@ -2172,41 +2187,42 @@ std::string_view token::operator_s(uint32_t uOperator) {
 uint32_t token::operator_s(std::string_view stringOperator) 
 {
     using enumOperator = token::enumOperator;
-    if(stringOperator == "+")    return enumOperator::eOperatorAdd;
-    if(stringOperator == "-")    return enumOperator::eOperatorSubtract;
-    if(stringOperator == "+=")   return enumOperator::eOperatorAddAssign;
-    if(stringOperator == "=")    return enumOperator::eOperatorAssign;
-    if(stringOperator == "&")    return enumOperator::eOperatorBitwiseAnd;
-    if(stringOperator == "&=")   return enumOperator::eOperatorBitwiseAndAssign;
-    if(stringOperator == "~")    return enumOperator::eOperatorBitwiseNot;
-    if(stringOperator == "|")    return enumOperator::eOperatorBitwiseOr;
-    if(stringOperator == "|=")   return enumOperator::eOperatorBitwiseOrAssign;
-    if(stringOperator == "^")    return enumOperator::eOperatorBitwiseXor;
-    if(stringOperator == "^=")   return enumOperator::eOperatorBitwiseXorAssign;
-    if(stringOperator == ",")    return enumOperator::eOperatorComma;
-    if(stringOperator == "--")   return enumOperator::eOperatorDecrement;
-    if(stringOperator == "/")    return enumOperator::eOperatorDivide;
-    if(stringOperator == "/=")   return enumOperator::eOperatorDivideAssign;
-    if(stringOperator == "==")   return enumOperator::eOperatorEqual;
-    if(stringOperator == ">")    return enumOperator::eOperatorGreaterThan;
-    if(stringOperator == ">=")   return enumOperator::eOperatorGreaterThanEqual;
-    if(stringOperator == "++")   return enumOperator::eOperatorIncrement;
-    if(stringOperator == "<<")   return enumOperator::eOperatorLeftShift;
-    if(stringOperator == "<<=")  return enumOperator::eOperatorLeftShiftAssign;
-    if(stringOperator == "<")    return enumOperator::eOperatorLessThan;
-    if(stringOperator == "<=")   return enumOperator::eOperatorLessThanEqual;
-    if(stringOperator == "&&")   return enumOperator::eOperatorLogicalAnd;
-    if(stringOperator == "!")    return enumOperator::eOperatorLogicalNot;
-    if(stringOperator == "||")   return enumOperator::eOperatorLogicalOr;
-    if(stringOperator == "%")    return enumOperator::eOperatorModulus;
-    if(stringOperator == "%=")   return enumOperator::eOperatorModulusAssign;
-    if(stringOperator == "*")    return enumOperator::eOperatorMultiply;
-    if(stringOperator == "*=")   return enumOperator::eOperatorMultiplyAssign;
-    if(stringOperator == "!=")   return enumOperator::eOperatorNotEqual;
-    if(stringOperator == ">>")   return enumOperator::eOperatorRightShift;
-    if(stringOperator == ">>=")  return enumOperator::eOperatorRightShiftAssign;
-    if(stringOperator == "")     return enumOperator::eOperatorNone;
-    return enumOperator::eOperatorNone;
+     if(stringOperator == "+")    return enumOperator::eOperatorAdd;
+     if(stringOperator == "-")    return enumOperator::eOperatorSubtract;
+     if(stringOperator == "+=")   return enumOperator::eOperatorAddAssign;
+     if(stringOperator == "=")    return enumOperator::eOperatorAssign;
+     if(stringOperator == "&")    return enumOperator::eOperatorBitwiseAnd;
+     if(stringOperator == "&=")   return enumOperator::eOperatorBitwiseAndAssign;
+     if(stringOperator == "~")    return enumOperator::eOperatorBitwiseNot;
+     if(stringOperator == "|")    return enumOperator::eOperatorBitwiseOr;
+     if(stringOperator == "|=")   return enumOperator::eOperatorBitwiseOrAssign;
+     if(stringOperator == "^")    return enumOperator::eOperatorBitwiseXor;
+     if(stringOperator == "^=")   return enumOperator::eOperatorBitwiseXorAssign;
+     if(stringOperator == ",")    return enumOperator::eOperatorComma;
+     if(stringOperator == "--")   return enumOperator::eOperatorDecrement;
+     if(stringOperator == "/")    return enumOperator::eOperatorDivide;
+     if(stringOperator == "/=")   return enumOperator::eOperatorDivideAssign;
+     if(stringOperator == "==")   return enumOperator::eOperatorEqual;
+     if(stringOperator == ">")    return enumOperator::eOperatorGreaterThan;
+     if(stringOperator == ">=")   return enumOperator::eOperatorGreaterThanEqual;
+     if(stringOperator == "++")   return enumOperator::eOperatorIncrement;
+     if(stringOperator == "<<")   return enumOperator::eOperatorLeftShift;
+     if(stringOperator == "<<=")  return enumOperator::eOperatorLeftShiftAssign;
+     if(stringOperator == "<")    return enumOperator::eOperatorLessThan;
+     if(stringOperator == "<=")   return enumOperator::eOperatorLessThanEqual;
+     if(stringOperator == "&&")   return enumOperator::eOperatorLogicalAnd;
+     if(stringOperator == "!")    return enumOperator::eOperatorLogicalNot;
+     if(stringOperator == "||")   return enumOperator::eOperatorLogicalOr;
+     if(stringOperator == "%")    return enumOperator::eOperatorModulus;
+     if(stringOperator == "%=")   return enumOperator::eOperatorModulusAssign;
+     if(stringOperator == "*")    return enumOperator::eOperatorMultiply;
+     if(stringOperator == "*=")   return enumOperator::eOperatorMultiplyAssign;
+     if(stringOperator == "!=")   return enumOperator::eOperatorNotEqual;
+     if(stringOperator == ">>")   return enumOperator::eOperatorRightShift;
+     if(stringOperator == ">>=")  return enumOperator::eOperatorRightShiftAssign;
+     if(stringOperator == "-=")   return enumOperator::eOperatorSubtractAssign;
+     if(stringOperator == "")     return enumOperator::eOperatorNone;
+     return enumOperator::eOperatorNone;
 }
 
 _GD_EXPRESSION_END

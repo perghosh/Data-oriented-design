@@ -37,6 +37,8 @@
 
 _GD_EXPRESSION_BEGIN
 
+value evaluate_operator_g(const std::string_view& stringOperator, value& valueLeft, value& valueRight, runtime* pruntime);
+
 struct tag_formula {}; ///< tag for formula
 struct tag_formula_keyword {}; ///< tag for formula with keywords
 struct tag_expression {}; ///< tag for expression
@@ -167,7 +169,8 @@ struct token
       eOperatorMultiplyAssign    = 30,  // 30: *=
       eOperatorNotEqual          = 31,  // 31: !=
       eOperatorRightShift        = 32,  // 32: >>
-      eOperatorRightShiftAssign  = 33   // 33: >>=
+      eOperatorRightShiftAssign  = 33,  // 33: >>=
+      eOperatorSubtractAssign    = 34   // 34: -=
    };
 
 // ## construction ------------------------------------------------------------
@@ -255,7 +258,11 @@ struct token
 
    static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, value* pvalueResult);
    static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, value* pvalueResult, runtime& runtime_);
-   static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_);
+   //static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_);
+   static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_, tag_default);
+   static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_, tag_optimize);
+   template<bool OPTIMIZE>
+   static std::pair<bool, std::string> calculate_t_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_);
 
 
    /// @brief calculate_s that is simplified for one liner expression that returns single value, make sure that the formula is correct, only compile time checks and twrows
@@ -291,6 +298,9 @@ struct token
 
    static std::string_view operator_s(uint32_t uOperator);
    static uint32_t operator_s(std::string_view stringOperator);
+
+   template<typename STACK>
+   static std::pair<bool, std::string> call_method_s(const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, std::vector<value>& vectorArguments);
 };
 
 /// @brief parse expression string to tokens
@@ -346,5 +356,32 @@ constexpr uint32_t token::token_type_s(const std::string_view& s_) {
    if(s_ == "END") return eTokenTypeEnd;
    throw std::invalid_argument("Invalid token type string");
 }
+
+
+
+/// @brief Identifies compound assignment operator text.
+/// @param stringOperator Operator spelling to inspect.
+/// @return true for compound assignments except comparison operators ending in equals.
+inline bool is_compound_assign_g(std::string_view stringOperator)
+{
+   if(stringOperator.size() < 2 || stringOperator.back() != '=') return false;
+   switch(stringOperator[0])
+   {
+   case '=':
+   case '!': return false;                                                     // == and !=
+   case '<':
+   case '>': return stringOperator.size() > 2;                                 // <= and >= are comparisons, <<= and >>= are assignments
+   default:  return true;
+   }
+}
+
+/// @brief Identifies simple or compound assignment operator text.
+/// @param stringOperator Operator spelling to inspect.
+/// @return true for simple or compound assignment.
+inline bool is_assign_operator_g(std::string_view stringOperator)
+{
+   return stringOperator == "=" || is_compound_assign_g(stringOperator);
+}
+
 
 _GD_EXPRESSION_END
