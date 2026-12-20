@@ -1,3 +1,4 @@
+#include <array>
 #include <chrono>
 #include <fstream>
 
@@ -514,4 +515,38 @@ TEST_CASE("[expression] compound assignment", "[expression]")
       CHECK(valueBoolean.is_bool());
       CHECK(valueBoolean.get_bool());
    }
+}
+
+TEST_CASE("[expression] operator lookup", "[expression]")
+{
+   using enumOperator = gd::expression::token::enumOperator;
+   constexpr std::array<std::pair<std::string_view, uint32_t>, 34> arrayOperator = {{
+      {"+", enumOperator::eOperatorAdd}, {"-", enumOperator::eOperatorSubtract},
+      {"+=", enumOperator::eOperatorAddAssign}, {"=", enumOperator::eOperatorAssign},
+      {"&", enumOperator::eOperatorBitwiseAnd}, {"&=", enumOperator::eOperatorBitwiseAndAssign},
+      {"~", enumOperator::eOperatorBitwiseNot}, {"|", enumOperator::eOperatorBitwiseOr},
+      {"|=", enumOperator::eOperatorBitwiseOrAssign}, {"^", enumOperator::eOperatorBitwiseXor},
+      {"^=", enumOperator::eOperatorBitwiseXorAssign}, {",", enumOperator::eOperatorComma},
+      {"--", enumOperator::eOperatorDecrement}, {"/", enumOperator::eOperatorDivide},
+      {"/=", enumOperator::eOperatorDivideAssign}, {"==", enumOperator::eOperatorEqual},
+      {">", enumOperator::eOperatorGreaterThan}, {">=", enumOperator::eOperatorGreaterThanEqual},
+      {"++", enumOperator::eOperatorIncrement}, {"<<", enumOperator::eOperatorLeftShift},
+      {"<<=", enumOperator::eOperatorLeftShiftAssign}, {"<", enumOperator::eOperatorLessThan},
+      {"<=", enumOperator::eOperatorLessThanEqual}, {"&&", enumOperator::eOperatorLogicalAnd},
+      {"!", enumOperator::eOperatorLogicalNot}, {"||", enumOperator::eOperatorLogicalOr},
+      {"%", enumOperator::eOperatorModulus}, {"%=", enumOperator::eOperatorModulusAssign},
+      {"*", enumOperator::eOperatorMultiply}, {"*=", enumOperator::eOperatorMultiplyAssign},
+      {"!=", enumOperator::eOperatorNotEqual}, {">>", enumOperator::eOperatorRightShift},
+      {">>=", enumOperator::eOperatorRightShiftAssign}, {"-=", enumOperator::eOperatorSubtractAssign}
+   }};
+
+   for(const auto& pairOperator : arrayOperator)
+   {
+      CHECK(gd::expression::token::operator_s(pairOperator.first) == pairOperator.second);
+      CHECK(gd::expression::token::operator_s(pairOperator.second) == pairOperator.first);
+   }
+
+   CHECK(gd::expression::token::operator_s("") == enumOperator::eOperatorNone);
+   CHECK(gd::expression::token::operator_s("unknown") == enumOperator::eOperatorNone);
+   CHECK(gd::expression::token::operator_s("??") == enumOperator::eOperatorNone);
 }
