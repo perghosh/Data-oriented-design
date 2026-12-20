@@ -358,7 +358,20 @@ std::pair<bool, std::string> token::parse_s(const char* piszBegin, const char* p
          uint32_t uTokenType = token::token_type_s( "OPERATOR" );
          if( uCharacterType & SPECIAL_CHAR_BIT )
          {
-            if( piszPosition[1] == '=' || piszPosition[1] == '&' || piszPosition[1] == '|' )       // Handle special operators that have two characters like >=, <=, == etc
+            const size_t uRemaining = static_cast<size_t>(piszEnd - piszPosition);
+            if(uRemaining >= 3 &&
+               ((piszPosition[0] == '<' && piszPosition[1] == '<' && piszPosition[2] == '=') ||
+                (piszPosition[0] == '>' && piszPosition[1] == '>' && piszPosition[2] == '=')))
+            {
+               vectorToken.emplace_back(token(uTokenType, std::string_view(piszPosition, 3)));
+               piszPosition += 3;
+               continue;
+            }
+
+            if(uRemaining >= 2 &&
+               (piszPosition[1] == '=' || piszPosition[1] == '&' || piszPosition[1] == '|' ||
+                (piszPosition[0] == '<' && piszPosition[1] == '<') ||
+                (piszPosition[0] == '>' && piszPosition[1] == '>')))
             {
                vectorToken.emplace_back(token(uTokenType, std::string_view(piszPosition, 2)));
                piszPosition += 2;
@@ -519,24 +532,43 @@ std::pair<bool, std::string> token::parse_s(const char* piszBegin, const char* p
          continue;
       }
 
-      if( uCharacterType & OPERATOR_BIT )                                     // Operator
-      {
-         uint32_t uTokenType = token::token_type_s( "OPERATOR" );
-         if( uCharacterType & SPECIAL_CHAR_BIT )
-         {
-            if(piszPosition[0] == '=' )                                       // Handle = when parsing keyword and add it as ==
-            {
-               vectorToken.emplace_back(token(uTokenType, token::operator_s(eOperatorEqual)));
-               piszPosition++;
-               continue;
+		if( uCharacterType & OPERATOR_BIT )                                     // Operator
+		{
+			uint32_t uTokenType = token::token_type_s( "OPERATOR" );
+			if( uCharacterType & SPECIAL_CHAR_BIT )
+			{
+				const size_t uRemaining = static_cast<size_t>(piszEnd - piszPosition);
+				if(uRemaining >= 3 &&
+					((piszPosition[0] == '<' && piszPosition[1] == '<' && piszPosition[2] == '=') ||
+					 (piszPosition[0] == '>' && piszPosition[1] == '>' && piszPosition[2] == '=')))
+				{
+					vectorToken.emplace_back(token(uTokenType, std::string_view(piszPosition, 3)));
+					piszPosition += 3;
+					continue;
 				}
-            else if( (piszPosition[0] == '<' || piszPosition[0] == '>') && piszPosition[1] == '=' ) // Handle special operators that have two characters like >=, <=
-            {
-               vectorToken.emplace_back(token(uTokenType, std::string_view(piszPosition, 2)));
-               piszPosition += 2;
-               continue;
-            }
-            else if( piszPosition[0] == '-' )                                 // special case to handle negate
+
+				if(uRemaining >= 2 &&
+					((piszPosition[0] == '<' && piszPosition[1] == '<') ||
+					 (piszPosition[0] == '>' && piszPosition[1] == '>')))
+				{
+					vectorToken.emplace_back(token(uTokenType, std::string_view(piszPosition, 2)));
+					piszPosition += 2;
+					continue;
+				}
+
+				if(piszPosition[0] == '=' )                                       // Handle = when parsing keyword and add it as ==
+				{
+					vectorToken.emplace_back(token(uTokenType, token::operator_s(eOperatorEqual)));
+					piszPosition++;
+					continue;
+				}
+				else if( uRemaining >= 2 && (piszPosition[0] == '<' || piszPosition[0] == '>') && piszPosition[1] == '=' )
+				{
+					vectorToken.emplace_back(token(uTokenType, std::string_view(piszPosition, 2)));
+					piszPosition += 2;
+					continue;
+				}
+				else if( piszPosition[0] == '-' )                                 // special case to handle negate
             {
                auto type_ = vectorToken.empty() == false ? vectorToken.back().get_token_type() : token::token_type_s("OPERATOR");
                if( type_ == token::token_type_s("OPERATOR") )                 // Was previous token an operator
@@ -1501,15 +1533,18 @@ value evaluate_operator_g(const std::string_view& stringOperator, value& valueLe
       if(stringOperator.size() > 1 && stringOperator[1] == '=') { return not_equal(valueLeft, valueRight, pruntime); }
       break;
 
-   case '<': 
-      // Check for "<=" or just "<"
-      if(stringOperator.size() > 1 && stringOperator[1] == '=') { return less_equal(valueLeft, valueRight, pruntime); } 
-      else { return less(valueLeft, valueRight, pruntime); }
+   case '<':
+      if(stringOperator.size() > 1 && stringOperator[1] == '<') { return left_shift(valueLeft, valueRight, pruntime); }
+      if(stringOperator.size() > 1 && stringOperator[1] == '=') { return less_equal(valueLeft, valueRight, pruntime); }
+      return less(valueLeft, valueRight, pruntime);
 
-   case '>': 
-      // Check for ">=" or just ">"
-      if(stringOperator.size() > 1 && stringOperator[1] == '=') { return greater_equal(valueLeft, valueRight, pruntime); } 
-      else { return greater(valueLeft, valueRight, pruntime); }
+   case '>':
+      if(stringOperator.size() > 1 && stringOperator[1] == '>') { return right_shift(valueLeft, valueRight, pruntime); }
+      if(stringOperator.size() > 1 && stringOperator[1] == '=') { return greater_equal(valueLeft, valueRight, pruntime); }
+      return greater(valueLeft, valueRight, pruntime);
+
+   case '^':
+      return bitwise_xor(valueLeft, valueRight, pruntime);
 
    case '&':
       // Check for "&&" or just "&"

@@ -1030,7 +1030,7 @@ std::pair<bool, std::string> CRENDERSql::Preprocess( std::string_view stringSqlT
          if( result_.first == false && pbError != nullptr ) { *pbError = true; return result_.second; }
 
          gd::vector_local<gd::expression::value, 8> vectorReturn;
-         result_ = gd::expression::token::calculate_s(vectorPostfix, &vectorReturn, runtime_);
+         result_ = gd::expression::token::calculate_s(vectorPostfix, &vectorReturn, runtime_, gd::expression::tag_default{});
          if( result_.first == false && pbError != nullptr ) { *pbError = true; return result_.second; }
 
          std::string stringResult;

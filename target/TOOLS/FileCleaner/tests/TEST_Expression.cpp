@@ -234,6 +234,40 @@ z = x * y
    std::cout << std::endl;
 }
 
+TEST_CASE("[expression] compound assignments", "[expression]") {
+   gd::expression::runtime runtime_( { { "value", int64_t{ 12 } } } );
+
+   gd::expression::token::calculate_s("value *= 3", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 36);
+
+   gd::expression::token::calculate_s("value /= 4", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 9);
+
+   gd::expression::token::calculate_s("value %= 4", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 1);
+
+   gd::expression::token::calculate_s("value |= 6", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 7);
+
+   gd::expression::token::calculate_s("value &= 3", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 3);
+
+   gd::expression::token::calculate_s("value ^= 2", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 1);
+
+   gd::expression::token::calculate_s("value <<= 4", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 16);
+
+   gd::expression::token::calculate_s("value >>= 2", runtime_);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 4);
+
+   CHECK_THROWS_AS(gd::expression::token::calculate_s("value /= 0", runtime_), std::invalid_argument);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 4);
+
+   CHECK_THROWS_AS(gd::expression::token::calculate_s("value %= 0", runtime_), std::invalid_argument);
+   CHECK(std::get<int64_t>(runtime_.get_variable("value")) == 4);
+}
+
 
 TEST_CASE("[expression] vararg", ".[expression]") {
    {

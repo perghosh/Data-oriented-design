@@ -44,7 +44,7 @@
 _GD_EXPRESSION_BEGIN
 
 
-/**
+/** --------------------------------------------------------------------------- is_compound_operator_g
  * @brief Identifies compound assignment operator codes.
  * @param uOperator Operator code to inspect.
  * @return true if the code represents compound assignment.
@@ -69,7 +69,7 @@ inline bool is_compound_operator_g(uint32_t uOperator)
    }
 }
 
-/**
+/** --------------------------------------------------------------------------- evaluate_compound_g
  * @brief Evaluates a compound assignment and stores its successful result.
  * @param uOperator Compound assignment operator code.
  * @param valueVariableName Value carrying the runtime variable name.
@@ -83,7 +83,14 @@ value evaluate_compound_g(uint32_t uOperator, value& valueVariableName, value& v
    {
    case token::eOperatorAddAssign: return add_assign(valueVariableName, valueRight, pruntime);
    case token::eOperatorSubtractAssign: return subtract_assign(valueVariableName, valueRight, pruntime);
-      // @TODO: multiply_assign, divide_assign ... one function per operator, same shape as add_assign
+   case token::eOperatorMultiplyAssign: return multiply_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorDivideAssign: return divide_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorModulusAssign: return modulo_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorBitwiseAndAssign: return bitwise_and_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorBitwiseOrAssign: return bitwise_or_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorBitwiseXorAssign: return bitwise_xor_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorLeftShiftAssign: return left_shift_assign(valueVariableName, valueRight, pruntime);
+   case token::eOperatorRightShiftAssign: return right_shift_assign(valueVariableName, valueRight, pruntime);
    default: break;
    }
 
@@ -159,8 +166,7 @@ inline bool evaluate_fast_g( uint32_t uOperator, value& valueLeft, const value& 
 }
 
 /// @brief evaluate operator using the operator code (token::enumOperator), the enum values are dense so this is a jump table.
-/// Operators without an implementation (shift, not, assign variants ...) end up as an error instead of being
-/// matched by the first character like the string version does ("<<" is evaluated as "<" there).
+/// Operators without an implementation end up as an explicit error instead of being matched by their first character.
 value evaluate_operator_g( uint32_t uOperator, value& valueLeft, value& valueRight, runtime* pruntime )
 {
    switch( uOperator )
@@ -181,6 +187,8 @@ value evaluate_operator_g( uint32_t uOperator, value& valueLeft, value& valueRig
    case token::eOperatorBitwiseAnd:        return bitwise_and( valueLeft, valueRight, pruntime );
    case token::eOperatorBitwiseOr:         return bitwise_or( valueLeft, valueRight, pruntime );
    case token::eOperatorBitwiseXor:        return bitwise_xor( valueLeft, valueRight, pruntime );
+   case token::eOperatorLeftShift:         return left_shift( valueLeft, valueRight, pruntime );
+   case token::eOperatorRightShift:        return right_shift( valueLeft, valueRight, pruntime );
    default: break;
    }
 
