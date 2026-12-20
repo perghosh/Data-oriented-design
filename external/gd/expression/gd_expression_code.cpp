@@ -1804,15 +1804,18 @@ std::pair<bool, std::string> code::execute(runtime& runtime_, value* pResult) co
 {
    struct saved_parameter
    {
-      std::string m_stringName;
-      bool m_bExisted = false;
-      value::variant_t m_variantOld;
+      const std::string& name() const { return m_stringName; }
+      bool existed() const { return m_bExisted; }
+
+      std::string m_stringName;     // name of the parameter variable
+      bool m_bExisted = false;      // true if the variable existed before the function call
+      value::variant_t m_variantOld;// old value of the variable (if it existed)
    };
 
    struct call_frame
    {
-      int32_t m_iReturnPC = -1;
-      std::vector<saved_parameter> m_vectorSavedParameter;
+      int32_t m_iReturnPC = -1;     // program counter to return to after function call
+      std::vector<saved_parameter> m_vectorSavedParameter; // saved parameter variables to restore after function call
    };
 
    const int32_t iCount = static_cast<int32_t>(m_vectorStatement.size());
@@ -1824,14 +1827,8 @@ std::pair<bool, std::string> code::execute(runtime& runtime_, value* pResult) co
       {
          for(const saved_parameter& saved_ : frame_.m_vectorSavedParameter)
          {
-            if(saved_.m_bExisted)
-            {
-               runtime_.set_variable(saved_.m_stringName, saved_.m_variantOld);
-            }
-            else
-            {
-               runtime_.set_variable(saved_.m_stringName, nullptr);
-            }
+            if(saved_.existed() == true) { runtime_.set_variable(saved_.name(), saved_.m_variantOld); }
+            else { runtime_.set_variable(saved_.name(), nullptr); }
          }
       };
 
