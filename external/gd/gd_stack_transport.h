@@ -55,7 +55,7 @@ _GD_BEGIN
  * stackOperator.pop();
  * @endcode
  *
- * @CLASS [tag: stack, transport] [] [summary: stack used for transport and minimal memory allocation]
+ * @CLASS [tag: stack, transport] [pattern: container] [summary: stack used for transport and minimal memory allocation]
  */
 template<typename TYPE>
 class stack_transport
