@@ -1754,9 +1754,17 @@ bool CApplication::IGNORE_Match(const std::string_view& stringPath, const std::s
 
    for( const auto& ignore_ : m_vectorIgnore )
    {
-      std::string_view stringMatch = ignore_;
+      std::string_view stringMatch = ignore_; // extract part to match current folder from in ignore pattern
 
-      if( ignore_.is_folder() == true )
+      if( ignore_.is_wildcard() == true )
+      {
+         for(const auto& folder_ : vectorFolder)
+         {
+            bool bMatch = gd::ascii::strcmp( folder_, stringMatch, gd::utf8::tag_wildcard{} );
+            if(bMatch == true) return true;                                  // if path matches the ignore pattern, ignore the path
+         }
+      }
+      else if( ignore_.is_folder() == true )
       {
          if( ignore_.is_root() == true )
          {

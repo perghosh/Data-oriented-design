@@ -3612,7 +3612,9 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
       }
       else
       {
-         stringFile = pathFile.string();
+         if(stringFolder.empty() == false && stringFolder.back() != std::filesystem::path::preferred_separator) { stringFolder += std::filesystem::path::preferred_separator; }
+         stringFolder += stringFilename;
+         stringFile = stringFolder;
          tableResult.cell_set(uNewRow, "file", stringFile);
       }
 
