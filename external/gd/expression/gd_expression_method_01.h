@@ -3,8 +3,37 @@
 /**
 * @file gd_expression_method_01.h
 * 
-* @brief 
-* 
+* @brief Native expression functions available to the expression runtime.
+*
+* @par Expression formula syntax
+* Formulas use native expression syntax and are not script blocks. A formula may
+* contain literals, runtime variables, operators, parentheses, assignments and
+* function calls separated into expressions by semicolons. Function arguments
+* are comma separated. Use single or double quotes for string literals.
+*
+* Default functions are called without a namespace, for example:
+* `max(average(10, 20, 30), 25)`. String functions use the `str` namespace,
+* for example `str::toupper(str::trim(name))`.
+*
+* The runtime must register both method tables before evaluation:
+* @code
+* gd::expression::runtime runtime_( { { "name", std::string(" gd ") } } );
+* runtime_.add( { static_cast<unsigned>(gd::expression::uMethodDefaultSize_g),
+*                 gd::expression::pmethodDefault_g, "" } );
+* runtime_.add( { static_cast<unsigned>(gd::expression::uMethodStringSize_g),
+*                 gd::expression::pmethodString_g, "str" } );
+* gd::expression::value valueResult =
+*    gd::expression::token::calculate_s("str::toupper(str::trim(name))", runtime_);
+* @endcode
+*
+* More formula examples:
+* @code
+* sum(price, tax, fee) + round(average(10, 20, 30))
+* str::has(text, 'error', 'warning')
+* str::replace(str::trim(text), 'old', 'new')
+* str::ip_format(ip, 'hex', 32)
+* value = max(value, 0); value
+* @endcode
 */
 
 #pragma once

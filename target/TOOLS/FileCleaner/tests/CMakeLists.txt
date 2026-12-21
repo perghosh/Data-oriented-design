@@ -71,6 +71,31 @@ endif()
 
 set( USE_TEST_ ON )
 if( USE_TEST_ )
+   set(TEST_NAME_ "TEST_Expression02")
+   add_executable(${TEST_NAME_} ${SOURCE_PLAYGROUND_} ${GD_SOURCES_ALL} ${external_catch2} 
+      "${TEST_NAME_}.cpp"
+      "main.cpp"
+   )
+   target_include_directories(${TEST_NAME_} PRIVATE ${CMAKE_SOURCE_DIR}/external)
+   target_include_directories(${TEST_NAME_} PRIVATE ${CMAKE_SOURCE_DIR}/source)
+   target_compile_definitions(${TEST_NAME_} PRIVATE CATCH_AMALGAMATED_CUSTOM_MAIN _CRT_SECURE_NO_WARNINGS)
+
+   if(MSVC)
+      target_compile_options(${TEST_NAME_} PRIVATE /O2 /arch:AVX2)
+   elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+      if(WIN32)
+         target_compile_options(${TEST_NAME_} PRIVATE /clang:-O3 /clang:-march=native)
+      else()
+         target_compile_options(${TEST_NAME_} PRIVATE -O3 -march=native)
+      endif()
+   elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      target_compile_options(${TEST_NAME_} PRIVATE -O3 -march=native)
+   endif()
+endif()
+
+
+set( USE_TEST_ ON )
+if( USE_TEST_ )
    set(TEST_NAME_ "TEST_ExpressionBenchmark")
    add_executable(${TEST_NAME_} ${SOURCE_PLAYGROUND_} ${GD_SOURCES_ALL}
       ${external_pugixml} ${external_sqlite} ${external_lua} ${external_catch2}
@@ -86,8 +111,16 @@ if( USE_TEST_ )
 
 
    if(MSVC)
-      target_compile_options(${TEST_NAME_} PRIVATE $<$<CONFIG:Release>:/O2> $<$<CONFIG:Release>:/GL> )
-      target_link_options(${TEST_NAME_} PRIVATE $<$<CONFIG:Release>:/LTCG> )
+      target_compile_options(${TEST_NAME_} PRIVATE /O2 /arch:AVX2 $<$<CONFIG:Release>:/GL>)
+      target_link_options(${TEST_NAME_} PRIVATE $<$<CONFIG:Release>:/LTCG>)
+   elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+      if(WIN32)
+         target_compile_options(${TEST_NAME_} PRIVATE /clang:-O3 /clang:-march=native)
+      else()
+         target_compile_options(${TEST_NAME_} PRIVATE -O3 -march=native)
+      endif()
+   elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      target_compile_options(${TEST_NAME_} PRIVATE -O3 -march=native)
    endif()
 endif()
 

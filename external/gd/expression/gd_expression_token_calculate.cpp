@@ -321,7 +321,7 @@ std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vec
             bool bAssign;                                                      // "="
             bool bCompound = false;                                            // += *= ...
 
-            if constexpr( OPTIMIZE == true )
+            if constexpr(OPTIMIZE == true)                                   // OPTIMIZE mode caches the operator code in the token, so it is only looked up once
             {
                if( token_.is_indexed() == false ) { token_.set_variable_index( static_cast<int>( token::operator_s( token_.get_name() ) ) ); } // resolve once
                uOperator = token_.get_index();
@@ -339,30 +339,24 @@ std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vec
                }
             }
 
+            // ## Compound assignment operators are special, they need to read the variable value, apply the operator, and write it back
             if(bCompound == true)                                            // x += value  ->  add_assign( "x", value )
             {
                if(stackValue.empty()) { return { false, "[calculate_s] - Not enough values on stack for assignment operator" }; }
-               if(stringAssignVariable.empty() == true)
-               {
-                  assert(false);
-                  return { false, "[calculate_s] - No variable name for assignment" };
-               }
+               if(stringAssignVariable.empty() == true) { assert(false); return { false, "[calculate_s] - No variable name for assignment" }; }
 
                value valueRight = std::move(stackValue.top());
                stackValue.pop();
-               value valueName{ std::string(stringAssignVariable) };         // braces, "value valueName( std::string( x ) )" would be parsed as a function declaration
+               value valueName{ std::string(stringAssignVariable) };          // braces, "value valueName( std::string( x ) )" would be parsed as a function declaration
 
                value valueResult = evaluate_compound_g(uOperator, valueName, valueRight, &runtime_);
-               if(valueResult.is_null() == true)
-               {
-                  return { false, "[calculate_s] - Compound assignment failed for variable: " +
-                                  std::string(stringAssignVariable) };
-               }
+               if(valueResult.is_null() == true) { return { false, "[calculate_s] - Compound assignment failed for variable: " + std::string(stringAssignVariable) }; }
                stackValue.push(std::move(valueResult));                       // result is the new value of the variable
                stringAssignVariable = {};
                continue;
             }
 
+            // ## Assignment operator is special, it needs to write the variable value
             if( bAssign == true )                                              // special case for assignment
             {
                if( stackValue.empty() ) { return { false, "[calculate_s] - Not enough values on stack for assignment operator" }; }
@@ -382,11 +376,11 @@ std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vec
                return { false, "[calculate_s] - Not enough values on stack for operator: " + std::string(token_.get_name()) };
             }
 
-            value valueRight = std::move( stackValue.top() );                  // right operand
+            value valueRight = std::move( stackValue.top() );                 // right operand
             stackValue.pop();
-            value& valueLeft = stackValue.top();                               // left operand stays in place, result overwrites it
+            value& valueLeft = stackValue.top();                              // left operand stays in place, result overwrites it
 
-            if constexpr( OPTIMIZE == true )
+            if constexpr( OPTIMIZE == true )                                  // 
             {
                if( evaluate_fast_g( uOperator, valueLeft, valueRight ) == false )
                {
@@ -412,8 +406,8 @@ std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vec
                break;
             }
 
-            int iIndex;
-            if constexpr( OPTIMIZE == true )
+            int iIndex; // index of the variable in the runtime, or -1 if not found
+            if constexpr(OPTIMIZE == true)                                    // OPTIMIZE mode caches the variable index in the token, so it is only looked up once
             {
                if( token_.is_indexed() == true )
                {
@@ -449,14 +443,26 @@ std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vec
       case token::token_type_s("FUNCTION"):
          {
             const method* pmethod_ = nullptr;
-            // @TODO: in OPTIMIZE mode cache the method (group + position) in the token like variables
-            if( token_.get_function_type() == 0 )
+
+            if constexpr(OPTIMIZE == true)                                    // OPTIMIZE mode caches the method pointer in the token, so it is only looked up once
             {
-               pmethod_ = runtime_.find_method( token_.get_name() );
+               if(token_.is_indexed() == true)                                // location cached by an earlier run
+               {
+                  pmethod_ = runtime_.get_method(token_.get_index());                                // same contract as cached variable indexes: same method groups as when cached
+                  assert(token_.get_function_type() != 0 || *pmethod_ == token_.get_name());
+               }
+               else
+               {
+                  uint32_t uLocation = 0;
+                  if(token_.get_function_type() == 0) { pmethod_ = runtime_.find_method(token_.get_name(), &uLocation); }
+                  else if(token_.get_function_type() & eFunctionNamespace) { pmethod_ = runtime_.find_method(token_.get_name(), tag_namespace{}, &uLocation); }
+                  if(pmethod_ != nullptr) { token_.set_variable_index(static_cast<int>(uLocation)); }  // only found methods are cached
+               }
             }
-            else if( token_.get_function_type() & eFunctionNamespace )
+            else
             {
-               pmethod_ = runtime_.find_method( token_.get_name(), tag_namespace{} );
+               if(token_.get_function_type() == 0) { pmethod_ = runtime_.find_method(token_.get_name()); }
+               else if(token_.get_function_type() & eFunctionNamespace) { pmethod_ = runtime_.find_method(token_.get_name(), tag_namespace{}); }
             }
 
             if( pmethod_ == nullptr ) { return { false, "[calculate_s] - Method not found: " + std::string(token_.get_name()) }; }

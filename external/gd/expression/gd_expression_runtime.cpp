@@ -5,68 +5,73 @@
 _GD_EXPRESSION_BEGIN
 
 
+
 /// @brief find method by name, returns pointer to method or nullptr if not found
 const method* runtime::find_method(const std::string_view& stringName) const 
 {
-   // Define a lambda for comparing the method name with the search string
-   auto compare_ = [](const method* pmethod, const std::string_view& stringName) -> bool {
-      bool bCompare = pmethod->name()[0] == stringName[0]; // compare first character
-      if( bCompare == false ) return false; // if first character is not equal, return false
-      return std::string_view(pmethod->name()) < stringName;
-   };
-
+   return find_method(stringName, static_cast<uint32_t*>(nullptr));
+}
+ 
+/// @brief find method by name in the default group (group 0)
+/// @param puLocation if not null it receives the location of the method, group << 16 | position in group (group is 0 here)
+const method* runtime::find_method(const std::string_view& stringName, uint32_t* puLocation) const
+{
+   if( m_vectorMethod.empty() == true || stringName.empty() == true ) return nullptr;
+ 
    const auto& tupleMethod_ = m_vectorMethod[0];
    const method* pmethodBegin = std::get<1>(tupleMethod_);
    const method* pmethodEnd = pmethodBegin + std::get<0>(tupleMethod_);
    const method* pmethodFind = std::lower_bound(pmethodBegin, pmethodEnd, stringName );
-   if( pmethodFind != pmethodEnd )
-   {                                                                                               assert( pmethodFind->name() == stringName );
-      return pmethodFind;
-   }
-
-   return nullptr; // Return nullptr if no match is found
+   if( pmethodFind == pmethodEnd || ( *pmethodFind == stringName ) == false ) return nullptr; // lower_bound gives the first name that is not less, it must be the same name
+ 
+   if( puLocation != nullptr ) *puLocation = static_cast<uint32_t>( pmethodFind - pmethodBegin );
+   return pmethodFind;
 }
-
+ 
 /** ---------------------------------------------------------------------------
  * @brief Finds a method by name within a specified namespace
  *
  * @param stringName The fully qualified method name, expected format "namespace::method"
- * @param tag_namespace Namespace tag parameter (unused in function body)
  * @return const method* Pointer to the found method, or nullptr if no match is found
  * 
- * @note The function searches through m_vectorMethod (starting from the second element).
- * When match against namespace it tries to find the method within that namespace. It 
- * uses std::lower_bound with a custom comparator for lookup. 
+ * @note The function searches through m_vectorMethod (starting from the second element, the first
+ * is the default group). A group matches when the name starts with "namespace::", then the method is
+ * searched in that group with binary search.
 */
 const method* runtime::find_method(const std::string_view& stringName, tag_namespace) const 
 {
-   // Define a lambda for comparing the method name with the search string
-   auto compare_ = [](const method* pmethod, const std::string_view& stringName) -> bool {
-      bool bCompare = pmethod->name()[0] == stringName[0]; // compare first character
-      if( bCompare == false ) return false; // if first character is not equal, return false
-      return std::string_view(pmethod->name()) < stringName;
-      };
+   return find_method( stringName, tag_namespace{}, static_cast<uint32_t*>(nullptr) );
+}
+ 
 
-   for( auto it = m_vectorMethod.cbegin() + 1; it != m_vectorMethod.cend(); ++it )
+/// @brief find method in a namespace group, puLocation (if not null) receives group << 16 | position in group
+const method* runtime::find_method(const std::string_view& stringName, tag_namespace, uint32_t* puLocation) const
+{
+   for(size_t uGroup = 1; uGroup < m_vectorMethod.size(); ++uGroup)
    {
-      const auto& stringNamespace = std::get<2>(*it);
+      const auto& tupleMethod_ = m_vectorMethod[uGroup];
+      const std::string& stringNamespace = std::get<2>(tupleMethod_);
+      const size_t uPrefix = stringNamespace.length() + 2;                    // length of "namespace::"
 
-      if( std::memcmp(stringNamespace.data(), stringName.data(), stringNamespace.length()) != 0 ) continue; // skip if namespace does not match
+      // ## name must be "namespace::method", check length and prefix before touching the name
+      if(stringName.length() <= uPrefix) continue;
+      if(stringName.substr(0, stringNamespace.length()) != stringNamespace) continue;
+      if(stringName[stringNamespace.length()] != ':' || stringName[stringNamespace.length() + 1] != ':') continue;
 
-      // Get the method name after the namespace, name is in format "namespace::method"
-      std::string_view stringMethod = stringName.substr(stringNamespace.length() + 2); // get method name after namespace
-      const method* pmethodBegin = std::get<1>(*it);
-      const method* pmethodEnd = pmethodBegin + std::get<0>(*it);
-      const method* pmethodFind = std::lower_bound(pmethodBegin, pmethodEnd, stringMethod );
-      if( pmethodFind != pmethodEnd )
-      {                                                                                            //assert( stringName.find( pmethodFind->name() ) != std::string::npos );
-         if( stringMethod == pmethodFind->name() ) return pmethodFind;
-         return nullptr;
+      const std::string_view stringMethod = stringName.substr(uPrefix);       // method name after the namespace
+      const method* pmethodBegin = std::get<1>(tupleMethod_);
+      const method* pmethodEnd = pmethodBegin + std::get<0>(tupleMethod_);
+      const method* pmethodFind = std::lower_bound(pmethodBegin, pmethodEnd, stringMethod);
+      if(pmethodFind != pmethodEnd && *pmethodFind == stringMethod)
+      {
+         if(puLocation != nullptr) *puLocation = (static_cast<uint32_t>(uGroup) << 16) | static_cast<uint32_t>(pmethodFind - pmethodBegin);
+         return pmethodFind;
       }
    }
 
    return nullptr; // Return nullptr if no match is found
 }
+
 
 
 /// @brief find variable by name, returns index or -1 if not found

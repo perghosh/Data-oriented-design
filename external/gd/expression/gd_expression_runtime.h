@@ -204,6 +204,18 @@ struct runtime
    const method* find_method(const std::string_view& stringName) const;
    const method* find_method(const std::string_view& stringName, tag_namespace) const;
 
+   /// find method and report where it was found as a location (group << 16 | position in group), used to cache the lookup in tokens
+   const method* find_method(const std::string_view& stringName, uint32_t* puLocation) const;
+   const method* find_method(const std::string_view& stringName, tag_namespace, uint32_t* puLocation) const;
+
+   /// get method from a location returned by find_method, only valid while the method groups are unchanged (groups are only appended)
+   const method* get_method(uint32_t uLocation) const
+   {                                                                                               assert((uLocation >> 16) < m_vectorMethod.size());
+      const auto& tupleMethod_ = m_vectorMethod[uLocation >> 16];                                  assert((uLocation & 0xFFFF) < std::get<0>(tupleMethod_));
+      return std::get<1>(tupleMethod_) + (uLocation & 0xFFFF);
+   }
+
+
    // ## variables logic
 
    int find_variable(const std::string_view& stringName) const;
