@@ -9,6 +9,7 @@
  * |------|-------------------|---------|
  * | Range queries | `find_between()` | Find or filter rows inside an inclusive value range, for unsorted or sorted columns. |
  * | Exact values | `find_equal()`, `find_exact()` | Match one value, several values, or a set of column/value conditions. |
+ * | Sequence endpoints | `find_last_equal()` | Find the last contiguous row with the starting row's value in a selected direction. |
  * | Value lists | `find_in()` | Match one column against several values, or AND several per-column value lists. |
  * | Multi-column matches | `find_match()`, `find_exact(...vectorMatch...)` | Match every listed column/value condition across a row. |
  * | Column selection | Index overloads, name overloads | Query columns by numeric index or by string name. |
@@ -441,6 +442,70 @@ std::vector<uint64_t> find_equal( const TABLE& table_, std::string_view stringCo
    unsigned uColumn = tableQuery.column_get_index( stringColumn );                                 assert( uColumn != (unsigned)-1 );
    return find_equal( tableQuery, uColumn, vectorRow, variantviewValue );
 }
+
+/** --------------------------------------------------------------------------- find_last_equal
+ * @brief Finds the last contiguous row with the starting row's column value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param uRow starting row; that row is included in the search.
+ * @param uColumn column to inspect.
+ * @param bForward `true` to search toward the last table row, `false` to search toward row zero.
+ * @return The last matching row index, or `-1` when the starting row or column is invalid.
+ * @code
+ * uint64_t uLastRow = gd::table::query::find_last_equal( table, uRow, "value", true );
+ * @endcode
+ */
+template<typename TABLE>
+uint64_t find_last_equal( const TABLE& table_, uint64_t uRow, unsigned uColumn, bool bForward = true )
+{
+   const auto& tableQuery = detail::get_table( table_ );
+                                                                                                    assert( uColumn < tableQuery.get_column_count() ); assert( uRow < tableQuery.get_row_count() );
+   if( uColumn >= tableQuery.get_column_count() || uRow >= tableQuery.get_row_count() ) return -1;
+
+   gd::variant_view variantviewValue = tableQuery.cell_get_variant_view( uRow, uColumn );
+   uint64_t uLastRow = uRow;
+
+   if( bForward == true )
+   {
+      uint64_t uRowCount = tableQuery.get_row_count();
+      for( uint64_t uCandidateRow = uRow + 1; uCandidateRow < uRowCount; ++uCandidateRow )
+      {
+         gd::variant_view variantviewCandidate = tableQuery.cell_get_variant_view( uCandidateRow, uColumn );
+         if( variantviewCandidate == variantviewValue ) uLastRow = uCandidateRow;
+         else break;
+      }
+   }
+   else
+   {
+      for( uint64_t uCandidateRow = uRow; uCandidateRow > 0; --uCandidateRow )
+      {
+         uint64_t uPreviousRow = uCandidateRow - 1;
+         gd::variant_view variantviewCandidate = tableQuery.cell_get_variant_view( uPreviousRow, uColumn );
+         if( variantviewCandidate == variantviewValue ) uLastRow = uPreviousRow;
+         else break;
+      }
+   }
+
+   return uLastRow;
+}
+
+/** --------------------------------------------------------------------------- find_last_equal
+ * @brief Finds the last contiguous row with the starting row's named-column value.
+ * @tparam TABLE table or aggregate adapter type.
+ * @param table_ table to inspect.
+ * @param uRow starting row; that row is included in the search.
+ * @param stringColumn column name to inspect.
+ * @param bForward `true` to search toward the last table row, `false` to search toward row zero.
+ * @return The last matching row index, or `-1` when the starting row or column is invalid.
+ */
+template<typename TABLE>
+uint64_t find_last_equal( const TABLE& table_, uint64_t uRow, std::string_view stringColumn, bool bForward = true )
+{
+   const auto& tableQuery = detail::get_table( table_ );
+   unsigned uColumn = tableQuery.column_get_index( stringColumn );
+   return find_last_equal( tableQuery, uRow, uColumn, bForward );
+}
+
 
 /** --------------------------------------------------------------------------- find_in
  * @brief Finds rows whose column value matches any value in a list.
@@ -1008,13 +1073,22 @@ std::vector<uint64_t> find_equal( TABLE&& table_, ARGUMENT&&... argument )
 }
 
 /** --------------------------------------------------------------------------- pointer overload
+ * @brief Dereferences a table pointer before forwarding a directional equal-value query.
+ */
+template<typename TABLE, typename... ARGUMENT>
+requires std::is_pointer_v<std::remove_cvref_t<TABLE>>
+int64_t find_last_equal( TABLE&& table_, ARGUMENT&&... argument )
+{                                                                                                   assert( table_ != nullptr );
+   return find_last_equal( *table_, std::forward<ARGUMENT>( argument )... );
+}
+
+/** --------------------------------------------------------------------------- pointer overload
  * @brief Dereferences a table pointer before forwarding an in-list query.
  */
 template<typename TABLE, typename... ARGUMENT>
 requires std::is_pointer_v<std::remove_cvref_t<TABLE>>
 std::vector<uint64_t> find_in( TABLE&& table_, ARGUMENT&&... argument )
-{
-   assert( table_ != nullptr );
+{                                                                                                   assert( table_ != nullptr );
    return find_in( *table_, std::forward<ARGUMENT>( argument )... );
 }
 
@@ -1024,8 +1098,7 @@ std::vector<uint64_t> find_in( TABLE&& table_, ARGUMENT&&... argument )
 template<typename TABLE, typename... ARGUMENT>
 requires std::is_pointer_v<std::remove_cvref_t<TABLE>>
 std::vector<uint64_t> find_match( TABLE&& table_, ARGUMENT&&... argument )
-{
-   assert( table_ != nullptr );
+{                                                                                                   assert( table_ != nullptr );
    return find_match( *table_, std::forward<ARGUMENT>( argument )... );
 }
 
@@ -1035,8 +1108,7 @@ std::vector<uint64_t> find_match( TABLE&& table_, ARGUMENT&&... argument )
 template<typename TABLE, typename... ARGUMENT>
 requires std::is_pointer_v<std::remove_cvref_t<TABLE>>
 std::vector<uint64_t> find_exact( TABLE&& table_, ARGUMENT&&... argument )
-{
-   assert( table_ != nullptr );
+{                                                                                                   assert( table_ != nullptr );
    return find_exact( *table_, std::forward<ARGUMENT>( argument )... );
 }
 
