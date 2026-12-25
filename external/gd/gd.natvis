@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+
+  <Type Name="gd::types::uuid">
+	<DisplayString>guid: {m_puData,[16]}</DisplayString>
+	<Expand>
+	  <ArrayItems>
+		<Size>16</Size>
+		<ValuePointer>m_puData</ValuePointer>
+	  </ArrayItems>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::variant">
+	<AlternativeType Name="gd::variant_view"/>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 0">null</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 1">bool: {m_V.b}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 2">int8: {m_V.int8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 3">uint8: {m_V.uint8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 4">int16: {m_V.int16}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 5">uint16: {m_V.uint16}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 6">int32: {m_V.int32}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 7">uint32: {m_V.uint32}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 8">int64: {m_V.int64}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 9">uint64: {m_V.uint64}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 10">float: {m_V.f}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 11">double: {m_V.d}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 12">void*: {m_V.p}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 13">guid: {m_V.pb,[16]}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 14">const char*: {m_V.pbsz_const,[m_uSize]s8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 15">utf8: {m_V.pbsz_const,[m_uSize]s8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 16">wstring: {m_V.pwsz_const,[m_uSize]su}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 17">utf32: {(const char32_t*)m_V.p,[m_uSize]s32}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 18">binary: {m_V.pb,[m_uSize]}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 19">json: {m_V.pbsz_const,[m_uSize]s8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 20">xml: {m_V.pbsz_const,[m_uSize]s8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 21">csv: {m_V.pbsz_const,[m_uSize]s8}</DisplayString>
+	<DisplayString Condition="(m_uType &amp; 0xff) == 22">void</DisplayString>
+	<DisplayString>type=0x{m_uType,x}, size={m_uSize}</DisplayString>
+	<StringView Condition="(m_uType &amp; 0xff) == 14">m_V.pbsz_const</StringView>
+	<StringView Condition="(m_uType &amp; 0xff) == 15">m_V.pbsz_const</StringView>
+	<StringView Condition="(m_uType &amp; 0xff) == 16">m_V.pwsz_const</StringView>
+	<StringView Condition="(m_uType &amp; 0xff) == 17">(const char32_t*)m_V.p</StringView>
+	<Expand>
+	  <Item Name="m_uType">m_uType</Item>
+	  <Item Name="m_uSize">m_uSize</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 1" Name="bool">m_V.b</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 2" Name="int8">m_V.int8</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 3" Name="uint8">m_V.uint8</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 4" Name="int16">m_V.int16</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 5" Name="uint16">m_V.uint16</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 6" Name="int32">m_V.int32</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 7" Name="uint32">m_V.uint32</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 8" Name="int64">m_V.int64</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 9" Name="uint64">m_V.uint64</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 10" Name="float">m_V.f</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 11" Name="double">m_V.d</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 12" Name="void*">m_V.p</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 13" Name="guid">*(const gd::types::uuid*)m_V.pb</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 14 || (m_uType &amp; 0xff) == 19 || (m_uType &amp; 0xff) == 20 || (m_uType &amp; 0xff) == 21" Name="const char*">m_V.pbsz_const</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 15" Name="utf8">m_V.pbsz_const</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 16" Name="wstring">m_V.pwsz_const</Item>
+	  <Item Condition="(m_uType &amp; 0xff) == 17" Name="utf32">(const char32_t*)m_V.p</Item>
+	  <ArrayItems Condition="(m_uType &amp; 0xff) == 18">
+		<Size>m_uSize</Size>
+		<ValuePointer>m_V.pb</ValuePointer>
+	  </ArrayItems>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::argument::arguments" Inheritable="true">
+	<DisplayString Condition="m_bOwner">length={m_uLength}, owned, capacity={m_uBufferLength}</DisplayString>
+	<DisplayString>length={m_uLength}, borrowed, capacity={m_uBufferLength}</DisplayString>
+	<Expand>
+	  <CustomListItems MaxItemsPerView="5000">
+		<Variable Name="pEntry" InitialValue="(const unsigned char*)m_pBuffer"/>
+		<Variable Name="pEnd" InitialValue="(const unsigned char*)m_pBuffer + m_uLength"/>
+		<Variable Name="pHeader" InitialValue="pEntry"/>
+		<Variable Name="pData" InitialValue="pEntry"/>
+		<Variable Name="pName" InitialValue="pEnd"/>
+		<Variable Name="pNext" InitialValue="pEntry"/>
+		<Variable Name="uNameLength" InitialValue="(unsigned int)0"/>
+		<Variable Name="uType" InitialValue="(unsigned int)0"/>
+		<Variable Name="uBaseType" InitialValue="(unsigned int)0"/>
+		<Variable Name="uDataLength" InitialValue="(unsigned int)0"/>
+		<Variable Name="uAdvanceLength" InitialValue="(unsigned int)0"/>
+		<Variable Name="uIndex" InitialValue="(unsigned int)0"/>
+		<Loop Condition="pEntry != 0 &amp;&amp; pEntry &lt; pEnd">
+		  <Exec>uNameLength = (*pEntry == 19) ? (unsigned int)pEntry[1] : 0</Exec>
+		  <Exec>pName = (*pEntry == 19) ? (const char*)pEntry + 2 : (const char*)pEnd</Exec>
+		  <Exec>pHeader = (*pEntry == 19) ? pEntry + 2 + uNameLength : pEntry</Exec>
+		  <Exec>uType = (unsigned int)*pHeader</Exec>
+		  <Exec>uBaseType = uType &amp; 0x1f</Exec>
+		  <Exec>pData = pHeader + 1</Exec>
+		  <Exec>uDataLength = (uType &amp; 0x40) ? *(const unsigned int*)pData : (uBaseType == 0 || uBaseType == 22) ? 0 : (uBaseType == 1 || uBaseType == 2 || uBaseType == 3) ? 1 : (uBaseType == 4 || uBaseType == 5) ? 2 : (uBaseType == 6 || uBaseType == 7 || uBaseType == 10) ? 4 : (uBaseType == 8 || uBaseType == 9 || uBaseType == 11) ? 8 : (uBaseType == 12) ? sizeof(void*) : (uBaseType == 13) ? 16 : 0</Exec>
+		  <Exec Condition="uType &amp; 0x40">pData += 4</Exec>
+		  <Loop Condition="!(uType &amp; 0x40) &amp;&amp; (uBaseType == 14 || uBaseType == 15) &amp;&amp; pData + uDataLength &lt; pEnd &amp;&amp; pData[uDataLength] != 0">
+			<Exec>uDataLength++</Exec>
+		  </Loop>
+		  <Loop Condition="!(uType &amp; 0x40) &amp;&amp; uBaseType == 16 &amp;&amp; (const wchar_t*)pData + (uDataLength / sizeof(wchar_t)) &lt; (const wchar_t*)pEnd &amp;&amp; ((const wchar_t*)pData)[uDataLength / sizeof(wchar_t)] != 0">
+			<Exec>uDataLength += sizeof(wchar_t)</Exec>
+		  </Loop>
+		  <Loop Condition="!(uType &amp; 0x40) &amp;&amp; uBaseType == 17 &amp;&amp; (const char32_t*)pData + (uDataLength / sizeof(char32_t)) &lt; (const char32_t*)pEnd &amp;&amp; ((const char32_t*)pData)[uDataLength / sizeof(char32_t)] != 0">
+			<Exec>uDataLength += sizeof(char32_t)</Exec>
+		  </Loop>
+		  <Item Condition="uBaseType == 0" Name="[{uIndex}] {pName,[uNameLength]s8}">"null"</Item>
+		  <Item Condition="uBaseType == 1" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const bool*)pData</Item>
+		  <Item Condition="uBaseType == 2" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const signed char*)pData</Item>
+		  <Item Condition="uBaseType == 3" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned char*)pData</Item>
+		  <Item Condition="uBaseType == 4" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const short*)pData</Item>
+		  <Item Condition="uBaseType == 5" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned short*)pData</Item>
+		  <Item Condition="uBaseType == 6" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const int*)pData</Item>
+		  <Item Condition="uBaseType == 7" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned int*)pData</Item>
+		  <Item Condition="uBaseType == 8" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const long long*)pData</Item>
+		  <Item Condition="uBaseType == 9" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned long long*)pData</Item>
+		  <Item Condition="uBaseType == 10" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const float*)pData</Item>
+		  <Item Condition="uBaseType == 11" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const double*)pData</Item>
+		  <Item Condition="uBaseType == 12" Name="[{uIndex}] {pName,[uNameLength]s8}">*(void* const*)pData</Item>
+		  <Item Condition="uBaseType == 13" Name="[{uIndex}] {pName,[uNameLength]s8} (guid)">*(const gd::types::uuid*)pData</Item>
+		  <Item Condition="uBaseType == 14" Name="[{uIndex}] {pName,[uNameLength]s8}">(const char*)pData</Item>
+		  <Item Condition="uBaseType == 15" Name="[{uIndex}] {pName,[uNameLength]s8} (utf8)">(const char*)pData</Item>
+		  <Item Condition="uBaseType == 16" Name="[{uIndex}] {pName,[uNameLength]s8}">(const wchar_t*)pData</Item>
+		  <Item Condition="uBaseType == 17" Name="[{uIndex}] {pName,[uNameLength]s8}">(const char32_t*)pData</Item>
+		  <Item Condition="uBaseType == 18" Name="[{uIndex}] {pName,[uNameLength]s8} (binary, {uDataLength} bytes)">pData</Item>
+		  <Item Condition="uBaseType == 22" Name="[{uIndex}] {pName,[uNameLength]s8}">"void"</Item>
+		  <Item Condition="uBaseType &gt; 18 &amp;&amp; uBaseType != 22" Name="[{uIndex}] {pName,[uNameLength]s8} (type {uBaseType})">pData</Item>
+		  <Exec>uAdvanceLength = uDataLength + (!(uType &amp; 0x40) ? ((uBaseType == 14 || uBaseType == 15) ? 1 : (uBaseType == 16) ? sizeof(wchar_t) : (uBaseType == 17) ? sizeof(char32_t) : 0) : 0)</Exec>
+		  <Exec>pNext = pData + uAdvanceLength</Exec>
+		  <Exec>pEntry = (pNext &gt; pEntry &amp;&amp; pNext &lt;= pEnd) ? pNext : pEnd</Exec>
+		  <Exec>uIndex++</Exec>
+		</Loop>
+	  </CustomListItems>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::argument::arguments_local&lt;*&gt;">
+	<DisplayString>{(gd::argument::arguments&amp;)*this}</DisplayString>
+	<Expand>
+	  <ExpandedItem>(gd::argument::arguments&amp;)*this</ExpandedItem>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::argument::shared::arguments" Inheritable="true">
+	<DisplayString Condition="m_pbuffer == 0">length=0, null buffer</DisplayString>
+	<DisplayString Condition="m_pbuffer != 0 &amp;&amp; (m_pbuffer-&gt;m_uFlags &amp; 1) != 0">length={m_pbuffer-&gt;m_uSize}, borrowed, capacity={m_pbuffer-&gt;m_uBufferSize}, references={m_pbuffer-&gt;m_iReferenceCount}</DisplayString>
+	<DisplayString Condition="m_pbuffer != 0">length={m_pbuffer-&gt;m_uSize}, shared-owned, capacity={m_pbuffer-&gt;m_uBufferSize}, references={m_pbuffer-&gt;m_iReferenceCount}</DisplayString>
+	<Expand>
+	  <CustomListItems MaxItemsPerView="5000">
+		<Variable Name="pEntry" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pEnd" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pHeader" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pData" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pName" InitialValue="(const char*)0"/>
+		<Variable Name="uHeader" InitialValue="(unsigned int)0"/>
+		<Variable Name="uNameLength" InitialValue="(unsigned int)0"/>
+		<Variable Name="uPayloadLength" InitialValue="(unsigned int)0"/>
+		<Variable Name="uDataLength" InitialValue="(unsigned int)0"/>
+		<Variable Name="uType" InitialValue="(unsigned int)0"/>
+		<Variable Name="uBaseType" InitialValue="(unsigned int)0"/>
+		<Variable Name="uIndex" InitialValue="(unsigned int)0"/>
+		<Exec Condition="m_pbuffer != 0">pEntry = (const unsigned char*)m_pbuffer + sizeof(*m_pbuffer)</Exec>
+		<Exec Condition="m_pbuffer != 0">pEnd = pEntry + m_pbuffer-&gt;m_uSize</Exec>
+		<Loop Condition="pEntry != 0 &amp;&amp; pEntry &lt; pEnd">
+		  <Exec>uHeader = *(const unsigned int*)pEntry</Exec>
+		  <Exec>uNameLength = ((uHeader &gt;&gt; 24) == 19) ? (uHeader &amp; 0x00ffffff) : 0</Exec>
+		  <Exec>pName = ((uHeader &gt;&gt; 24) == 19) ? (const char*)pEntry + 4 : (const char*)pEnd</Exec>
+		  <Exec>pHeader = ((uHeader &gt;&gt; 24) == 19) ? pEntry + 4 + ((uNameLength + 3) &amp; ~3) : pEntry</Exec>
+		  <Exec>uHeader = *(const unsigned int*)pHeader</Exec>
+		  <Exec>uType = uHeader &gt;&gt; 24</Exec>
+		  <Exec>uBaseType = uType &amp; 0x1f</Exec>
+		  <Exec>uPayloadLength = uHeader &amp; 0x00ffffff</Exec>
+		  <Exec>pData = pHeader + 4</Exec>
+		  <Exec>uDataLength = (uType &amp; 0x40) ? *(const unsigned int*)pData : uPayloadLength</Exec>
+		  <Exec Condition="uType &amp; 0x40">pData += 4</Exec>
+		  <Item Condition="uBaseType == 0" Name="[{uIndex}] {pName,[uNameLength]s8}">"null"</Item>
+		  <Item Condition="uBaseType == 1" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const bool*)pData</Item>
+		  <Item Condition="uBaseType == 2" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const signed char*)pData</Item>
+		  <Item Condition="uBaseType == 3" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned char*)pData</Item>
+		  <Item Condition="uBaseType == 4" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const short*)pData</Item>
+		  <Item Condition="uBaseType == 5" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned short*)pData</Item>
+		  <Item Condition="uBaseType == 6" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const int*)pData</Item>
+		  <Item Condition="uBaseType == 7" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned int*)pData</Item>
+		  <Item Condition="uBaseType == 8" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const long long*)pData</Item>
+		  <Item Condition="uBaseType == 9" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const unsigned long long*)pData</Item>
+		  <Item Condition="uBaseType == 10" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const float*)pData</Item>
+		  <Item Condition="uBaseType == 11" Name="[{uIndex}] {pName,[uNameLength]s8}">*(const double*)pData</Item>
+		  <Item Condition="uBaseType == 12" Name="[{uIndex}] {pName,[uNameLength]s8}">*(void* const*)pData</Item>
+		  <Item Condition="uBaseType == 13" Name="[{uIndex}] {pName,[uNameLength]s8} (guid)">*(const gd::types::uuid*)pData</Item>
+		  <Item Condition="uBaseType == 14" Name="[{uIndex}] {pName,[uNameLength]s8}">(const char*)pData</Item>
+		  <Item Condition="uBaseType == 15" Name="[{uIndex}] {pName,[uNameLength]s8} (utf8)">(const char*)pData</Item>
+		  <Item Condition="uBaseType == 16" Name="[{uIndex}] {pName,[uNameLength]s8}">(const wchar_t*)pData</Item>
+		  <Item Condition="uBaseType == 17" Name="[{uIndex}] {pName,[uNameLength]s8}">(const char32_t*)pData</Item>
+		  <Item Condition="uBaseType == 18" Name="[{uIndex}] {pName,[uNameLength]s8} (binary, {uDataLength} bytes)">pData</Item>
+		  <Item Condition="uBaseType == 22" Name="[{uIndex}] {pName,[uNameLength]s8}">"void"</Item>
+		  <Item Condition="uBaseType &gt; 18 &amp;&amp; uBaseType != 22" Name="[{uIndex}] {pName,[uNameLength]s8} (type {uBaseType})">pData</Item>
+		  <Exec>pEntry = pHeader + 4 + uPayloadLength</Exec>
+		  <Exec>uIndex++</Exec>
+		</Loop>
+	  </CustomListItems>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::argument::shared::arguments_local&lt;*&gt;">
+	<DisplayString>{(gd::argument::shared::arguments&amp;)*this}</DisplayString>
+	<Expand>
+	  <ExpandedItem>(gd::argument::shared::arguments&amp;)*this</ExpandedItem>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::table::table_column_buffer">
+	<AlternativeType Name="gd::table::dto::table"/>
+	<DisplayString>rows={m_uRowCount}, columns={m_vectorColumn._Mypair._Myval2._Mylast - m_vectorColumn._Mypair._Myval2._Myfirst}, row-bytes={m_uRowSize}</DisplayString>
+	<Expand>
+	  <CustomListItems MaxItemsPerView="10000">
+		<Variable Name="uRow" InitialValue="(unsigned long long)0"/>
+		<Variable Name="uColumn" InitialValue="(unsigned int)0"/>
+		<Variable Name="uColumnCount" InitialValue="(unsigned int)(m_vectorColumn._Mypair._Myval2._Mylast - m_vectorColumn._Mypair._Myval2._Myfirst)"/>
+		<Variable Name="pColumns" InitialValue="m_vectorColumn._Mypair._Myval2._Myfirst"/>
+		<Variable Name="pColumn" InitialValue="pColumns"/>
+		<Variable Name="pRowMeta" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pCell" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pValue" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="uType" InitialValue="(unsigned int)0"/>
+		<Variable Name="uState" InitialValue="(unsigned int)0"/>
+		<Variable Name="uValueSize" InitialValue="(unsigned int)0"/>
+		<Variable Name="uNullMask" InitialValue="(unsigned long long)0"/>
+		<Variable Name="bNull" InitialValue="false"/>
+		<Loop Condition="uRow &lt; m_uRowCount &amp;&amp; m_puData != 0">
+		  <Exec>uColumn = 0</Exec>
+		  <Exec>pRowMeta = (const unsigned char*)m_puMetaData + uRow * m_uRowMetaSize</Exec>
+		  <Exec>uNullMask = m_puMetaData == 0 ? 0 : (m_uFlags &amp; 1) ? *(const unsigned int*)pRowMeta : (m_uFlags &amp; 2) ? *(const unsigned long long*)pRowMeta : 0</Exec>
+		  <Loop Condition="uColumn &lt; uColumnCount">
+			<Exec>pColumn = pColumns + uColumn</Exec>
+			<Exec>uType = pColumn-&gt;m_uCType &amp; 0xff</Exec>
+			<Exec>uState = pColumn-&gt;m_uState</Exec>
+			<Exec>pCell = m_puData + uRow * m_uRowSize + pColumn-&gt;m_uPosition</Exec>
+			<Exec>pValue = (uState &amp; 1) ? pCell + 4 : pCell</Exec>
+			<Exec>uValueSize = (uState &amp; 1) ? *(const unsigned int*)pCell : pColumn-&gt;m_uSize</Exec>
+			<Exec>bNull = uColumn &lt; 64 &amp;&amp; ((uNullMask &amp; (1ull &lt;&lt; uColumn)) != 0)</Exec>
+			<Item Condition="bNull" Name="row[{uRow}] column[{uColumn}]">"null"</Item>
+			<Item Condition="!bNull &amp;&amp; (uState &amp; 2)" Name="row[{uRow}] column[{uColumn}] (reference)">*(void* const*)pCell</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 0" Name="row[{uRow}] column[{uColumn}]">"null"</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 1" Name="row[{uRow}] column[{uColumn}] (bool)">*(const bool*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 2" Name="row[{uRow}] column[{uColumn}] (int8)">*(const signed char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 3" Name="row[{uRow}] column[{uColumn}] (uint8)">*(const unsigned char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 4" Name="row[{uRow}] column[{uColumn}] (int16)">*(const short*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 5" Name="row[{uRow}] column[{uColumn}] (uint16)">*(const unsigned short*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 6" Name="row[{uRow}] column[{uColumn}] (int32)">*(const int*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 7" Name="row[{uRow}] column[{uColumn}] (uint32)">*(const unsigned int*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 8" Name="row[{uRow}] column[{uColumn}] (int64)">*(const long long*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 9" Name="row[{uRow}] column[{uColumn}] (uint64)">*(const unsigned long long*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 10" Name="row[{uRow}] column[{uColumn}] (float)">*(const float*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 11" Name="row[{uRow}] column[{uColumn}] (double)">*(const double*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 12" Name="row[{uRow}] column[{uColumn}] (void*)">*(void* const*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 13" Name="row[{uRow}] column[{uColumn}] (guid)">*(const gd::types::uuid*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; (uType == 14 || uType == 19 || uType == 20 || uType == 21)" Name="row[{uRow}] column[{uColumn}]">(const char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 15" Name="row[{uRow}] column[{uColumn}] (utf8)">(const char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 16" Name="row[{uRow}] column[{uColumn}] (wstring)">(const wchar_t*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 17" Name="row[{uRow}] column[{uColumn}] (utf32)">(const char32_t*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 18" Name="row[{uRow}] column[{uColumn}] (binary, {uValueSize} bytes)">pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; (uType &gt; 21)" Name="row[{uRow}] column[{uColumn}] (ctype {uType})">pValue</Item>
+			<Exec>uColumn++</Exec>
+		  </Loop>
+		  <Exec>uRow++</Exec>
+		</Loop>
+	  </CustomListItems>
+	</Expand>
+  </Type>
+
+  <Type Name="gd::table::arguments::table">
+	<DisplayString Condition="m_pcolumns != 0">rows={m_uRowCount}, columns={m_pcolumns-&gt;m_vectorColumn._Mypair._Myval2._Mylast - m_pcolumns-&gt;m_vectorColumn._Mypair._Myval2._Myfirst}, row-bytes={m_uRowSize}</DisplayString>
+	<DisplayString>rows={m_uRowCount}, columns=0, row-bytes={m_uRowSize}</DisplayString>
+	<Expand>
+	  <CustomListItems MaxItemsPerView="10000">
+		<Variable Name="uRow" InitialValue="(unsigned long long)0"/>
+		<Variable Name="uColumn" InitialValue="(unsigned int)0"/>
+		<Variable Name="uColumnCount" InitialValue="(unsigned int)(m_pcolumns == 0 ? 0 : m_pcolumns-&gt;m_vectorColumn._Mypair._Myval2._Mylast - m_pcolumns-&gt;m_vectorColumn._Mypair._Myval2._Myfirst)"/>
+		<Variable Name="pColumns" InitialValue="(gd::table::detail::column*)0"/>
+		<Variable Name="pColumn" InitialValue="(gd::table::detail::column*)0"/>
+		<Variable Name="pRowMeta" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pCell" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pValue" InitialValue="(const unsigned char*)0"/>
+		<Variable Name="pRowArguments" InitialValue="(gd::argument::shared::arguments*)0"/>
+		<Variable Name="uType" InitialValue="(unsigned int)0"/>
+		<Variable Name="uState" InitialValue="(unsigned int)0"/>
+		<Variable Name="uValueSize" InitialValue="(unsigned int)0"/>
+		<Variable Name="uNullMask" InitialValue="(unsigned long long)0"/>
+		<Variable Name="bNull" InitialValue="false"/>
+		<Exec Condition="m_pcolumns != 0">pColumns = m_pcolumns-&gt;m_vectorColumn._Mypair._Myval2._Myfirst</Exec>
+		<Loop Condition="uRow &lt; m_uRowCount &amp;&amp; m_puData != 0">
+		  <Exec>uColumn = 0</Exec>
+		  <Exec>pRowMeta = (const unsigned char*)m_puMetaData + uRow * m_uRowMetaSize</Exec>
+		  <Exec>uNullMask = m_puMetaData == 0 ? 0 : (m_uFlags &amp; 1) ? *(const unsigned int*)pRowMeta : (m_uFlags &amp; 2) ? *(const unsigned long long*)pRowMeta : 0</Exec>
+		  <Loop Condition="uColumn &lt; uColumnCount &amp;&amp; pColumns != 0">
+			<Exec>pColumn = pColumns + uColumn</Exec>
+			<Exec>uType = pColumn-&gt;m_uCType &amp; 0xff</Exec>
+			<Exec>uState = pColumn-&gt;m_uState</Exec>
+			<Exec>pCell = m_puData + uRow * m_uRowSize + pColumn-&gt;m_uPosition</Exec>
+			<Exec>pValue = (uState &amp; 1) ? pCell + 4 : pCell</Exec>
+			<Exec>uValueSize = (uState &amp; 1) ? *(const unsigned int*)pCell : pColumn-&gt;m_uSize</Exec>
+			<Exec>bNull = uColumn &lt; 64 &amp;&amp; ((uNullMask &amp; (1ull &lt;&lt; uColumn)) != 0)</Exec>
+			<Item Condition="bNull" Name="row[{uRow}] column[{uColumn}]">"null"</Item>
+			<Item Condition="!bNull &amp;&amp; (uState &amp; 2)" Name="row[{uRow}] column[{uColumn}] (reference)">*(void* const*)pCell</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 0" Name="row[{uRow}] column[{uColumn}]">"null"</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 1" Name="row[{uRow}] column[{uColumn}] (bool)">*(const bool*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 2" Name="row[{uRow}] column[{uColumn}] (int8)">*(const signed char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 3" Name="row[{uRow}] column[{uColumn}] (uint8)">*(const unsigned char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 4" Name="row[{uRow}] column[{uColumn}] (int16)">*(const short*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 5" Name="row[{uRow}] column[{uColumn}] (uint16)">*(const unsigned short*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 6" Name="row[{uRow}] column[{uColumn}] (int32)">*(const int*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 7" Name="row[{uRow}] column[{uColumn}] (uint32)">*(const unsigned int*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 8" Name="row[{uRow}] column[{uColumn}] (int64)">*(const long long*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 9" Name="row[{uRow}] column[{uColumn}] (uint64)">*(const unsigned long long*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 10" Name="row[{uRow}] column[{uColumn}] (float)">*(const float*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 11" Name="row[{uRow}] column[{uColumn}] (double)">*(const double*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 12" Name="row[{uRow}] column[{uColumn}] (void*)">*(void* const*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 13" Name="row[{uRow}] column[{uColumn}] (guid)">*(const gd::types::uuid*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; (uType == 14 || uType == 19 || uType == 20 || uType == 21)" Name="row[{uRow}] column[{uColumn}]">(const char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 15" Name="row[{uRow}] column[{uColumn}] (utf8)">(const char*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 16" Name="row[{uRow}] column[{uColumn}] (wstring)">(const wchar_t*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 17" Name="row[{uRow}] column[{uColumn}] (utf32)">(const char32_t*)pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; uType == 18" Name="row[{uRow}] column[{uColumn}] (binary, {uValueSize} bytes)">pValue</Item>
+			<Item Condition="!bNull &amp;&amp; !(uState &amp; 2) &amp;&amp; (uType &gt; 21)" Name="row[{uRow}] column[{uColumn}] (ctype {uType})">pValue</Item>
+			<Exec>uColumn++</Exec>
+		  </Loop>
+		  <Exec>pRowArguments = ((m_uFlags &amp; 0x10) != 0 &amp;&amp; m_puMetaData != 0) ? (gd::argument::shared::arguments*)(pRowMeta + (((m_uFlags &amp; 3) * 4) + (((m_uFlags &amp; 4) != 0) ? 4 : 0))) : 0</Exec>
+		  <Item Condition="pRowArguments != 0 &amp;&amp; *(void* const*)pRowArguments != 0" Name="row[{uRow}] arguments">*pRowArguments</Item>
+		  <Exec>uRow++</Exec>
+		</Loop>
+	  </CustomListItems>
+	</Expand>
+  </Type>
+
+</AutoVisualizer>
