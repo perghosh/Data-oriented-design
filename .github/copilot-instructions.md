@@ -1,11 +1,11 @@
 ## Search & reuse order
-1. Search with `cleaner` (`cleaner-search` / `cleaner-tags` skills) before reading whole files or guessing, **always scoped with `--current-directory "<subtree>"`** so large multi-target repos don't flood context with unrelated targets or noise[cite: 1, 2, 3, 5, 7, 8]. On first use in a session or if unsure of options, run `cleaner help <list|count|dir|find> -llm` (works on `PATH`; use `& 'cleaner'` only if needed)[cite: 1, 5, 7, 8]. If `cleaner` returns empty or errors, widen only to the parent layer or inspect the target header directly[cite: 8].
+1. Search with `cleaner` (`cleaner-search` / `cleaner-tags` skills) before reading whole files or guessing, **always scoped with `--current-directory "<subtree>"`** so large multi-target repos don't flood context with unrelated targets or noise. On first use in a session or if unsure of options, run `cleaner help <list|count|dir|find> -llm` (works on `PATH`; use `& 'cleaner'` only if needed). If `cleaner` returns empty or errors, widen only to the parent layer or inspect the target header directly.
 2. Reuse in this order: existing layer/repo helpers -> `external/gd/` types/utilities -> standard library. Do not duplicate existing logic or edit unrelated `external/` code.
 3. Inspect declarations and call sites before using APIs; ask if requirements are ambiguous.
 
 ## Priority, layers & anti-bloat
 1. **Correctness first:** Never break public behavior or existing APIs for style.
-2. **Layered trust (no redundant guards):** Validate at outer/public boundaries[cite: 8]. Inner/private layers and helpers may assume preconditions already hold—do NOT add extra null-checks, `assert`s, fallback branches, or `try/catch` blocks unless requested[cite: 1, 8].
+2. **Layered trust (no redundant guards):** Validate at outer/public boundaries. Inner/private layers and helpers may assume preconditions already hold—do NOT add extra null-checks, `assert`s, fallback branches, or `try/catch` blocks unless requested.
 3. **Minimal scope:** Edit only what is requested. Do not rename identifiers, refactor surrounding code, or add speculative abstractions.
 4. **Single-target builds:** Build only the modified target/project (e.g., MSBuild `/t:TargetName` or CMake `--target <name>`). Do not build the full solution or run tests unless asked.
 
