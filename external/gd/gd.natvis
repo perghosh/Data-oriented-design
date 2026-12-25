@@ -86,9 +86,9 @@
 		<Variable Name="uAdvanceLength" InitialValue="(unsigned int)0"/>
 		<Variable Name="uIndex" InitialValue="(unsigned int)0"/>
 		<Loop Condition="pEntry != 0 &amp;&amp; pEntry &lt; pEnd">
-		  <Exec>uNameLength = (*pEntry == 19) ? (unsigned int)pEntry[1] : 0</Exec>
-		  <Exec>pName = (*pEntry == 19) ? (const char*)pEntry + 2 : (const char*)pEnd</Exec>
-		  <Exec>pHeader = (*pEntry == 19) ? pEntry + 2 + uNameLength : pEntry</Exec>
+		  <Exec>uNameLength = (*pEntry == 20) ? (unsigned int)pEntry[1] : 0</Exec>
+		  <Exec>pName = (*pEntry == 20) ? (const char*)pEntry + 2 : (const char*)pEnd</Exec>
+		  <Exec>pHeader = (*pEntry == 20) ? pEntry + 2 + uNameLength : pEntry</Exec>
 		  <Exec>uType = (unsigned int)*pHeader</Exec>
 		  <Exec>uBaseType = uType &amp; 0x1f</Exec>
 		  <Exec>pData = pHeader + 1</Exec>
@@ -162,9 +162,9 @@
 		<Exec Condition="m_pbuffer != 0">pEnd = pEntry + m_pbuffer-&gt;m_uSize</Exec>
 		<Loop Condition="pEntry != 0 &amp;&amp; pEntry &lt; pEnd">
 		  <Exec>uHeader = *(const unsigned int*)pEntry</Exec>
-		  <Exec>uNameLength = ((uHeader &gt;&gt; 24) == 19) ? (uHeader &amp; 0x00ffffff) : 0</Exec>
-		  <Exec>pName = ((uHeader &gt;&gt; 24) == 19) ? (const char*)pEntry + 4 : (const char*)pEnd</Exec>
-		  <Exec>pHeader = ((uHeader &gt;&gt; 24) == 19) ? pEntry + 4 + ((uNameLength + 3) &amp; ~3) : pEntry</Exec>
+		  <Exec>uNameLength = ((uHeader &gt;&gt; 24) == 20) ? (uHeader &amp; 0x00ffffff) : 0</Exec>
+		  <Exec>pName = ((uHeader &gt;&gt; 24) == 20) ? (const char*)pEntry + 4 : (const char*)pEnd</Exec>
+		  <Exec>pHeader = ((uHeader &gt;&gt; 24) == 20) ? pEntry + 4 + ((uNameLength + 3) &amp; ~3) : pEntry</Exec>
 		  <Exec>uHeader = *(const unsigned int*)pHeader</Exec>
 		  <Exec>uType = uHeader &gt;&gt; 24</Exec>
 		  <Exec>uBaseType = uType &amp; 0x1f</Exec>

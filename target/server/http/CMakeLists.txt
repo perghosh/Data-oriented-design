@@ -114,7 +114,7 @@ if( USE_TARGET_ )
      # ${HTTP_STATE_FILES_}                                                   # files from state subdirectory
       "main.cpp"                                                              # main file where method main is located
    )
-   
+   target_sources(${TARGET_NAME_} PRIVATE "${CMAKE_SOURCE_DIR}/external/gd/gd.natvis")
    set_target_properties(${TARGET_NAME_} PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF ) # C++23 default, turn off other compiler features
    
    target_include_directories(${TARGET_NAME_} PRIVATE ${CMAKE_SOURCE_DIR}/external)
