@@ -1,4 +1,4 @@
-﻿#include <filesystem>
+#include <filesystem>
 
 #include "gd/gd_variant_view.h"
 #include "gd/gd_table_aggregate.h"
@@ -331,7 +331,7 @@ using namespace gd::expression;
 //============================================================ script methods
 //============================================================================
 
-static std::pair<bool, std::string> open_s( runtime* pruntime, const std::vector<value>& vectorArgument )
+static std::pair<bool, std::string> open_s( runtime* pruntime, std::span<const value> vectorArgument )
 {                                                                                                  assert(vectorArgument.size() > 0);
    std::string stringResult;
    const auto& vColumn = vectorArgument[0];
@@ -362,7 +362,7 @@ static std::pair<bool, std::string> open_s( runtime* pruntime, const std::vector
 }
 
 
-static std::pair<bool, std::string> print_s( runtime* pruntime, const std::vector<value>& vectorArgument, value* pvalueResult)
+static std::pair<bool, std::string> print_s( runtime* pruntime, std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    std::string stringResult;
    const auto& vColumn = vectorArgument[0];

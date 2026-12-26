@@ -985,9 +985,9 @@ std::pair<bool,std::string> CRENDERSql::AddRecord( std::string_view stringJson, 
    return {true, ""};
 }
 
-std::pair<bool, std::string> EXPRESSION_GetArgument_s( const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueReturn );
-std::pair<bool, std::string> EXPRESSION_Exists_s( const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueReturn );
-std::pair<bool, std::string> EXPRESSION_AllExists_s( const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueReturn );
+std::pair<bool, std::string> EXPRESSION_GetArgument_s( std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueReturn );
+std::pair<bool, std::string> EXPRESSION_Exists_s( std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueReturn );
+std::pair<bool, std::string> EXPRESSION_AllExists_s( std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueReturn );
 
 // Array of MethodInfo for visual studio operations
 const gd::expression::method pmethodSource_g[] = {
@@ -2070,7 +2070,7 @@ void CRENDERSql::Destroy_s()
 
 
 
-std::pair<bool, std::string> EXPRESSION_GetArgument_s( const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueReturn )
+std::pair<bool, std::string> EXPRESSION_GetArgument_s( std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 1);
    auto object_ = vectorArgument[1];                                                               assert(object_.is_pointer() == true);
    gd::argument::shared::arguments* parguments_ = (gd::argument::shared::arguments*)object_.get_pointer();
@@ -2089,7 +2089,7 @@ std::pair<bool, std::string> EXPRESSION_GetArgument_s( const std::vector<gd::exp
    return { false, "Invalid argument name type, expected string." };
 }
 
-std::pair<bool, std::string> EXPRESSION_AllExists_s( const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueReturn )
+std::pair<bool, std::string> EXPRESSION_AllExists_s( std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 1);
    // ## get arguments object from last argument .............................
    auto object_ = vectorArgument.back();                                                           assert( object_.is_pointer() == true );
@@ -2120,7 +2120,7 @@ std::pair<bool, std::string> EXPRESSION_AllExists_s( const std::vector<gd::expre
 }
 
 
-std::pair<bool, std::string> EXPRESSION_Exists_s( const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueReturn )
+std::pair<bool, std::string> EXPRESSION_Exists_s( std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 1);
    // ## get arguments object from last argument .............................
    auto object_ = vectorArgument.back();                                                           assert( object_.is_pointer() == true );

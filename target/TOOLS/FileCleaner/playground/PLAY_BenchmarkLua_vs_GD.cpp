@@ -44,7 +44,7 @@ namespace {
    }
 
    /// <summary>C++ function exposed to the GD expression engine as method "benchmark_add".</summary>
-   std::pair<bool, std::string> benchmark_add_g(const std::vector<gd::expression::value>& vectorArgument, gd::expression::value* pvalueResult)
+   std::pair<bool, std::string> benchmark_add_g(std::span<const gd::expression::value> vectorArgument, gd::expression::value* pvalueResult)
    {
       assert(vectorArgument.size() > 1);
       const int64_t iLeft = vectorArgument[0].as_integer();

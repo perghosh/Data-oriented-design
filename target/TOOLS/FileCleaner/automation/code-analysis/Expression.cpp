@@ -22,14 +22,14 @@ NAMESPACE_AUTOMATION_BEGIN
 using namespace gd::expression;
 
 
-static std::pair<bool, std::string> CountLines_s( const std::vector<value>& vectorArgument )
+static std::pair<bool, std::string> CountLines_s( std::span<const value> vectorArgument )
 {                                                                                                  assert(vectorArgument.size() > 0);
 
    return { true, "" };
 }
 
 
-static std::pair<bool, std::string> GetArgument_s( const std::vector<value>& vectorArgument, value* pvalueReturn )
+static std::pair<bool, std::string> GetArgument_s( std::span<const value> vectorArgument, value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 1);
    auto object_ = vectorArgument[1];                                                               assert(object_.is_pointer() == true);
    gd::argument::shared::arguments* parguments_ = (gd::argument::shared::arguments*)object_.get_pointer();
@@ -59,7 +59,7 @@ static std::pair<bool, std::string> GetArgument_s( const std::vector<value>& vec
  * @param pvalueReturn Pointer to a value object where the retrieved cell value will be stored.
  * @return A pair consisting of a boolean indicating success or failure, and a string containing an error message if applicable.
  */
-std::pair<bool, std::string> GetCellValue_s( const std::vector<value>& vectorArgument, value* pvalueReturn )
+std::pair<bool, std::string> GetCellValue_s( std::span<const value> vectorArgument, value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 2);
    auto object_ = vectorArgument[2];                                                               assert(object_.is_pointer() == true);
    gd::table::dto::table* ptable_ = (gd::table::dto::table*)object_.get_pointer();
@@ -90,7 +90,7 @@ std::pair<bool, std::string> GetCellValue_s( const std::vector<value>& vectorArg
 }
 
 
-static std::pair<bool, std::string> SelectAll_s( const std::vector<value>& vectorArgument, value* pvalueReturn )
+static std::pair<bool, std::string> SelectAll_s( std::span<const value> vectorArgument, value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 0);
    auto source_ = vectorArgument[0];                                                               assert(source_.is_pointer() == true);
 
@@ -110,7 +110,7 @@ static std::pair<bool, std::string> SelectAll_s( const std::vector<value>& vecto
    return { true, "" };
 }
 
-static std::pair<bool, std::string> SelectLine_s( const std::vector<value>& vectorArgument, value* pvalueReturn )
+static std::pair<bool, std::string> SelectLine_s( std::span<const value> vectorArgument, value* pvalueReturn )
 {                                                                                                  assert(vectorArgument.size() > 1);
    auto source_ = vectorArgument[1];                                                               assert(source_.is_pointer() == true);
 
@@ -151,14 +151,14 @@ static std::pair<bool, std::string> SelectLine_s( const std::vector<value>& vect
 
 
 
-static std::pair<bool, std::string> SelectLines_s( const std::vector<value>& vectorArgument )
+static std::pair<bool, std::string> SelectLines_s( std::span<const value> vectorArgument )
 {                                                                                                  assert(vectorArgument.size() > 0);
 
    return { true, "" };
 }
 
 /// sample: `select_between(source, start, end)`
-static std::pair<bool, std::string> SelectBetween_s( const std::vector<value>& vectorArgument, std::vector<value>* pvectorReturn )
+static std::pair<bool, std::string> SelectBetween_s( std::span<const value> vectorArgument, gd::vector_transport<value>* pvectorReturn )
 {                                                                                                  assert(vectorArgument.size() > 2);
    auto source_ = vectorArgument[2];                                                               assert(source_.is_pointer() == true);
 
