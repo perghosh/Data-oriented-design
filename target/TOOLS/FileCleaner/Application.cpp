@@ -2482,6 +2482,7 @@ void CApplication::Prepare_s(gd::cli::options& optionsApplication)
       optionsCommand.add_flag( {"match-all", "Require **all specified patterns to match** within the same line or row for a result to be considered valid."} );
       optionsCommand.add_flag({ "clip", "Investigate clipboard for related information (file path or search value)" });
       optionsCommand.add_flag({ "llm", "Adapt result for llm" });
+      optionsCommand.add_flag({ "files-only", "Only show files and number of matching lines" });
 #ifdef _WIN32
       optionsCommand.add_flag( {"vs", "Format the output to be compatible with the **Visual Studio Output window**, making it easier to navigate results within the IDE."} );
       optionsCommand.add_flag( {"win", "Activate **Windows-specific functionality**, adapting the tool's behavior and features to the Windows operating system."} );
@@ -2530,6 +2531,7 @@ void CApplication::Prepare_s(gd::cli::options& optionsApplication)
       optionsCommand.add_flag( {"match-all", "Require **all specified patterns** to match within the same row for it to be included in the results."} );
       optionsCommand.add_flag({ "clip", "Investigate clipboard for related information (file path or search value)" });
       optionsCommand.add_flag({ "llm", "Adapt result for llm" });
+      optionsCommand.add_flag({ "files-only", "Only show files and number of matching lines" });
 #ifdef _WIN32
       optionsCommand.add_flag( {"vs", "Format the output to be compatible with the **Visual Studio Output window**, making file references clickable for easy navigation in the IDE."} );
       optionsCommand.add_flag( {"win", "Enable **Windows-specific functionality**, adapting the tool's behavior to leverage Windows operating system features."} );

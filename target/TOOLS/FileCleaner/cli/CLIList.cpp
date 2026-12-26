@@ -5,7 +5,9 @@
  * Sections — double-click a marker, then Ctrl+F3 / F3 to jump.
  *
  * help__            Generate help and documentation for command-line options.
+ * match__           Match regex patterns in harvested files and output results.
  * list__            Main entry for list command
+ * print__           Print lines from a document, with optional context and formatting.
  *
  */
 
@@ -287,7 +289,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
  * @param pdocument pointer to document where data is stored
  * @param iMatchCount Number of matches reguired
  * @return std::pair<bool, std::string>
- */
+ @API [tag: match] [description: match regex patterns] [jump: match__] */
 std::pair<bool, std::string> ListMatchAllPatterns_g(const std::vector<std::string>& vectorPattern, CDocument* pdocument, int iMatchCount )
 {                                                                                                  assert( pdocument != nullptr ); assert( vectorPattern.size() > 0 ); // at least one pattern must be specified
    std::vector<uint64_t> vectorRowDelete; // vector of row numbers to delete
@@ -333,7 +335,7 @@ std::pair<bool, std::string> ListMatchAllPatterns_g(const std::vector<std::strin
  * @param pdocument Pointer to a CDocument object used for accessing the file line list.
  * @param iMatchCount The number of patterns to match. If -1, all patterns are matched.
  * @return A pair where the first element is a boolean indicating success (true) or failure (false), and the second element is an empty string on success or an error message on failure.
- */
+ @API [tag: match] [description: match regex patterns] [jump: match__] */
 std::pair<bool, std::string> ListMatchAllPatterns_g(const std::vector< std::pair<boost::regex, std::string> >& vectorRegexPattern, CDocument* pdocument, int iMatchCount)
 {                                                                                                  assert( pdocument != nullptr ); assert( vectorRegexPattern.size() > 0 ); // at least one pattern must be specified
    std::vector<uint64_t> vectorRowDelete; // vector of row numbers to delete
@@ -378,12 +380,13 @@ std::pair<bool, std::string> ListMatchAllPatterns_g(const std::vector< std::pair
  * @param argumentsPrint.context If added then print lines before and after the found code
  * @param argumentsPrint.hyperlink If added then format file names as hyperlinks
  * @return std::pair<bool, std::string> True if successful, false otherwise and error message
- */
+ @API [tag: print] [description: Print lines from a document] [jump: print__] */
 std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument::arguments& argumentsPrint )
 {                                                                                                  assert( pdocument != nullptr );
    std::array<std::byte, 64> array_; // array to hold the color codes for the output
    int64_t iContextOffset = 0, iContextCount = 0; // variables used to bring context to found code
    bool bLLM = false; // variable to check if llm is specified, if so then print the line and context without color formatting
+   bool bFilesOnly = argumentsPrint.exists("files-only") == true && argumentsPrint["files-only"].is_true() == true; // check if files-only is specified, if so then only print the file names and not the lines
 
    if( argumentsPrint.exists("context") == true )
    {
