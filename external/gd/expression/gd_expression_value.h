@@ -98,9 +98,9 @@ struct value
    value(): m_value( nullptr ) {}
    explicit value( int64_t iValue ): m_value( iValue ) {}
    explicit value( double dValue ): m_value( dValue ) {}
-   explicit value( const std::string stringValue ): m_value( stringValue ) {}
+   explicit value( std::string stringValue ): m_value( std::move(stringValue) ) {}
    explicit value( bool bValue ): m_value( bValue ) {}
-   explicit value( const std::string_view& stringValue) : m_value(std::string(stringValue)) {}
+   explicit value( std::string_view stringValue) : m_value(std::string(stringValue)) {}
    explicit value( const std::pair<const char*, void*>& pair_) : m_value(pair_) {}
    explicit value( const variant_t& value_ ): m_value( value_ ) {}
    explicit value(variant_t&& value_) : m_value(std::move(value_)) {}
@@ -112,10 +112,13 @@ struct value
    value& operator=(int64_t iValue) { m_value = iValue; return *this; }
    value& operator=(double dValue) { m_value = dValue; return *this; }
    value& operator=(const std::string& stringValue) { m_value = stringValue; return *this; }
+   value& operator=(std::string&& stringValue) noexcept { m_value = std::move(stringValue); return *this; }
+   value& operator=(std::string_view stringValue) { m_value = std::string(stringValue); return *this; }
    value& operator=(const value& o) { common_construct(o); return *this; }
    value& operator=(value&& o) noexcept { common_construct(std::move(o)); return *this; }
-   value& operator=(const variant_t& value_) noexcept { m_value = value_; return *this; }
+   value& operator=(const variant_t& value_) { m_value = value_; return *this; }
    value& operator=(variant_t&& value_) noexcept { m_value = std::move(value_); return *this; }
+   value& operator=(std::nullptr_t) noexcept { m_value = nullptr; return *this; }
 
    ~value() {}
    // common copy
