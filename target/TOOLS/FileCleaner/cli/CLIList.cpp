@@ -7,6 +7,7 @@
  * help__            Generate help and documentation for command-line options.
  * match__           Match regex patterns in harvested files and output results.
  * list__            Main entry for list command
+ * pattern__         Search for pattern in files
  * print__           Print lines from a document, with optional context and formatting.
  *
  */
@@ -101,7 +102,7 @@ std::pair<bool, std::string> List_g(gd::cli::options* poptionsList, CDocument* p
  * @param poptionsList Pointer to a gd::cli::options object containing command-line options such as source, filter, pattern, max, segment, and output.
  * @param pdocument Pointer to a CDocument object used for file harvesting, filtering, and result output.
  * @return A std::pair where the first element is a boolean indicating success (true) or failure (false), and the second element is a string containing an error message if the operation failed, or an empty string on success.
- */
+ @API [tag: pattern] [description: search for pattern in files] [jump: pattern__]*/
 std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList, CDocument* pdocument)
 {                                                                                                  assert( poptionsList != nullptr ); assert( pdocument != nullptr );
    size_t uSearchPatternCount = 0; // count of patterns to search for

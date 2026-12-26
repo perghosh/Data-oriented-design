@@ -1,3 +1,12 @@
+/** @FILE [tag: document, data] [description: Facade for data container object used in cleaner] [type: source]
+ * 
+ * @file Document.cpp
+ *
+ * Sections — double-click a marker, then Ctrl+F3 / F3 to jump.
+ *
+ * cache__
+ *
+ */
 
 
 #include "gd/gd_binary.h"

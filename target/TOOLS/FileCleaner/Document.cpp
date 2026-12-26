@@ -1,6 +1,10 @@
 /**
  * \file Document.cpp
  * 
+ * Sections — double-click a marker, then Ctrl+F3 / F3 to jump.
+ *
+ * cache__           Print lines from a document, with optional context and formatting.
+ * 
  * ### 0TAG0 File navigation, mark and jump to common parts
  * - `0TAG0CACHE.Document` - cache methods
  
@@ -2487,7 +2491,7 @@ void CDocument::PROPERTY_UpdateFromApplication()
  * - The table is wrapped in a `std::unique_ptr` and added to the cache using `CACHE_Add`.  
  *  
  * @note This method assumes that the `CACHE_Add` function handles the ownership of the table.  
- */  
+ @API [tag: prepare, table, cache] [description: prepare tables used to store table data] [jump: cache__] */  
 void CDocument::CACHE_Prepare(const std::string_view& stringId, std::unique_ptr<gd::table::dto::table>* ptable)
 {                                                                                                  LOG_VERBOSE_RAW("== Prepare table:" << stringId << "CDocument::CACHE_Prepare");
    using namespace gd::table::dto;
