@@ -203,7 +203,7 @@ value evaluate_operator_g( uint32_t uOperator, value& valueLeft, value& valueRig
 // ----------------------------------------------------------------------------
 
 template<typename STACK>
-std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, std::vector<value>& vectorArguments )
+std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, vector_transport<value>& vectorArguments )
 {
    const auto stringMethod = token_.get_name();
    std::pair<bool, std::string> result_ = { true, "" };
@@ -243,24 +243,26 @@ std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const
       stackValue.pop();
    }
 
+   const method::arguments spanArgument(vectorArguments.data(), vectorArguments.size());
+
    if( pmethod_->is_runtime() == false )                                       // default methods (no runtime), with or without varargs
    {
       if( pmethod_->out_count() == 0 )
       {
          value valueResult;
-         result_ = reinterpret_cast<method::method_0>(pmethod_->m_pmethod)( vectorArguments );
+         result_ = reinterpret_cast<method::method_0>(pmethod_->m_pmethod)( spanArgument );
          if( result_.first == true ) { stackValue.push( std::move( valueResult ) ); }
       }
       else if( pmethod_->out_count() == 1 )
       {
          value valueResult;
-         result_ = reinterpret_cast<method::method_1>(pmethod_->m_pmethod)( vectorArguments, &valueResult );
+         result_ = reinterpret_cast<method::method_1>(pmethod_->m_pmethod)( spanArgument, &valueResult );
          if( result_.first == true ) { stackValue.push( std::move( valueResult ) ); }
       }
       else if( pmethod_->out_count() > 1 )
       {
-         std::vector<value> vectorReturn;
-         result_ = reinterpret_cast<method::method_2>(pmethod_->m_pmethod)( vectorArguments, &vectorReturn );
+         vector_local<value, 8> vectorReturn;
+         result_ = reinterpret_cast<method::method_2>(pmethod_->m_pmethod)( spanArgument, &vectorReturn );
          if( result_.first == true ) { for( auto& valueReturn : vectorReturn ) stackValue.push( std::move( valueReturn ) ); }
       }
    }
@@ -268,18 +270,18 @@ std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const
    {
       if( pmethod_->out_count() == 0 )
       {
-         result_ = reinterpret_cast<method::method_runtime_0>(pmethod_->m_pmethod)( &runtime_, vectorArguments );
+         result_ = reinterpret_cast<method::method_runtime_0>(pmethod_->m_pmethod)( &runtime_, spanArgument );
       }
       else if( pmethod_->out_count() == 1 )
       {
          value valueResult;
-         result_ = reinterpret_cast<method::method_runtime_1>(pmethod_->m_pmethod)( &runtime_, vectorArguments, &valueResult );
+         result_ = reinterpret_cast<method::method_runtime_1>(pmethod_->m_pmethod)( &runtime_, spanArgument, &valueResult );
          if( result_.first == true ) { stackValue.push( std::move( valueResult ) ); }
       }
       else if( pmethod_->out_count() > 1 )
       {
-         std::vector<value> vectorReturn;
-         result_ = reinterpret_cast<method::method_runtime_2>(pmethod_->m_pmethod)( &runtime_, vectorArguments, &vectorReturn );
+         vector_local<value, 8> vectorReturn;
+         result_ = reinterpret_cast<method::method_runtime_2>(pmethod_->m_pmethod)( &runtime_, spanArgument, &vectorReturn );
          if( result_.first == true ) { for( auto& valueReturn : vectorReturn ) stackValue.push( std::move( valueReturn ) ); }
       }
    }
@@ -307,7 +309,7 @@ std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const
 template<bool OPTIMIZE>
 std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_ )
 {
-   std::vector<value> vectorArguments;
+   vector_local<value, 16> vectorArguments;
    stack_local<value, 16> stackValue;
    std::string_view stringAssignVariable;                                      // tokens outlive this call, no copy needed
 

@@ -7,7 +7,7 @@
 
 _GD_EXPRESSION_BEGIN
 
-std::pair<bool, std::string> pp_center_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> pp_center_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) { return { false, "pp_center_g - expected at least 2 arguments" }; }
 
@@ -31,7 +31,7 @@ std::pair<bool, std::string> pp_center_g(const std::vector<value>& vectorArgumen
    return { true, "" };
 }
 
-std::pair<bool, std::string> pp_pad_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> pp_pad_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) { return { false, "pp_pad_g - expected at least 2 arguments" }; }
 
@@ -52,7 +52,7 @@ std::pair<bool, std::string> pp_pad_g(const std::vector<value>& vectorArgument, 
    return { true, "" };
 }
 
-std::pair<bool, std::string> pp_wrap_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> pp_wrap_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) { return { false, "pp_wrap_g - expected at least 2 arguments" }; }
 

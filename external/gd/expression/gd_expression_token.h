@@ -300,7 +300,7 @@ struct token
    static uint32_t operator_s(std::string_view stringOperator);
 
    template<typename STACK>
-   static std::pair<bool, std::string> call_method_s(const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, std::vector<value>& vectorArguments);
+   static std::pair<bool, std::string> call_method_s(const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, vector_transport<value>& vectorArguments);
 };
 
 /// @brief parse expression string to tokens

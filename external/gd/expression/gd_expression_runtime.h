@@ -13,12 +13,14 @@
 #include <cassert>
 #include <functional>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
 
+#include "../gd_vector_transport.h"
 #include "gd_expression.h"
 #include "gd_expression_value.h"
 
@@ -55,17 +57,20 @@ struct method
       eFlagVarArgs = 0x04, ///< variable number of arguments
    };
 
-   using method_0 = std::pair<bool, std::string>(*)(const std::vector<value>&);
+   using arguments = std::span<const value>;
+   using return_values = gd::vector_transport<value>;
+
+   using method_0 = std::pair<bool, std::string>(*)(arguments);
    /// @brief Function pointer type for a method that processes input values and produces none or single output value. 
-   using method_1 = std::pair<bool, std::string>(*)(const std::vector<value>&, value*);
+   using method_1 = std::pair<bool, std::string>(*)(arguments, value*);
    /// @brief Function pointer type for a method that processes input values and produces multiple output values.
-   using method_2 = std::pair<bool, std::string>(*)(const std::vector<value>&, std::vector<value>* );
+   using method_2 = std::pair<bool, std::string>(*)(arguments, return_values* );
    /// @brief Function pointer type for a method that processes input values with runtime context but no return values
-   using method_runtime_0 = std::pair<bool, std::string>(*)( runtime*, const std::vector<value>& );
+   using method_runtime_0 = std::pair<bool, std::string>(*)( runtime*, arguments );
    /// @brief Function pointer type for a method that processes input values with runtime context and produces multiple output values.
-   using method_runtime_1 = std::pair<bool, std::string>(*)( runtime*, const std::vector<value>&, value* );
+   using method_runtime_1 = std::pair<bool, std::string>(*)( runtime*, arguments, value* );
    /// @brief Function pointer type for a method that processes input values with runtime context and produces multiple output values.
-   using method_runtime_2 = std::pair<bool, std::string>(*)( runtime*, const std::vector<value>&, std::vector<value>* );
+   using method_runtime_2 = std::pair<bool, std::string>(*)( runtime*, arguments, return_values* );
 
    bool operator<(const std::string_view& stringName) const { return std::string_view(m_piName) < stringName; }
    bool operator==(const std::string_view& stringName) const { return std::string_view(m_piName) == stringName; }

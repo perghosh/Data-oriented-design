@@ -23,7 +23,7 @@ _GD_EXPRESSION_BEGIN
  * @param pvalueResult Pointer to store the result string.
  * @return Pair of success flag and error message.
  */
-std::pair<bool, std::string> pp_center_g(const std::vector<value>& vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> pp_center_g(std::span<const value> vectorArgument, value* pvalueResult);
 
 /**
  * @brief Right-align text within a field of given width.
@@ -31,7 +31,7 @@ std::pair<bool, std::string> pp_center_g(const std::vector<value>& vectorArgumen
  * @param pvalueResult Pointer to store the result string.
  * @return Pair of success flag and error message.
  */
-std::pair<bool, std::string> pp_pad_g(const std::vector<value>& vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> pp_pad_g(std::span<const value> vectorArgument, value* pvalueResult);
 
 /**
  * @brief Word-wrap text at the given width, lines are joined with newline.
@@ -39,7 +39,7 @@ std::pair<bool, std::string> pp_pad_g(const std::vector<value>& vectorArgument, 
  * @param pvalueResult Pointer to store the result string.
  * @return Pair of success flag and error message.
  */
-std::pair<bool, std::string> pp_wrap_g(const std::vector<value>& vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> pp_wrap_g(std::span<const value> vectorArgument, value* pvalueResult);
 
 /**
  * @brief Table of preprocessor text methods, group namespace 'pp', invoked as pp::name(...).
