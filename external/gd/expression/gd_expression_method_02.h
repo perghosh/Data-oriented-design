@@ -35,25 +35,25 @@ _GD_EXPRESSION_BEGIN
 
 // ## output methods, no return value
 
-std::pair<bool, std::string> beep_g(const std::vector<value>& vectorArgument);
-std::pair<bool, std::string> clear_g(const std::vector<value>& vectorArgument);
-std::pair<bool, std::string> error_g(const std::vector<value>& vectorArgument);
-std::pair<bool, std::string> pause_g(const std::vector<value>& vectorArgument);
-std::pair<bool, std::string> print_g(const std::vector<value>& vectorArgument);
-std::pair<bool, std::string> println_g(const std::vector<value>& vectorArgument);
-std::pair<bool, std::string> title_g(const std::vector<value>& vectorArgument);
+std::pair<bool, std::string> beep_g(std::span<const value> vectorArgument);
+std::pair<bool, std::string> clear_g(std::span<const value> vectorArgument);
+std::pair<bool, std::string> error_g(std::span<const value> vectorArgument);
+std::pair<bool, std::string> pause_g(std::span<const value> vectorArgument);
+std::pair<bool, std::string> print_g(std::span<const value> vectorArgument);
+std::pair<bool, std::string> println_g(std::span<const value> vectorArgument);
+std::pair<bool, std::string> title_g(std::span<const value> vectorArgument);
 
 // ## methods that return a value
 
-std::pair<bool, std::string> choose_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> color_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> confirm_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> input_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> input_number_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> is_tty_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> password_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> term_height_g(const std::vector<value>& vectorArgument, value* pvalueResult);
-std::pair<bool, std::string> term_width_g(const std::vector<value>& vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> choose_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> color_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> confirm_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> input_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> input_number_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> is_tty_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> password_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> term_height_g(std::span<const value> vectorArgument, value* pvalueResult);
+std::pair<bool, std::string> term_width_g(std::span<const value> vectorArgument, value* pvalueResult);
 
 
 //============================================================================

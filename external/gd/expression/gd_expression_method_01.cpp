@@ -16,7 +16,7 @@ _GD_EXPRESSION_BEGIN
 
 
 /// 
-std::pair<bool, std::string> average_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> average_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "average requires at least 1 argument" };
    double dSum = 0.0;
@@ -26,7 +26,7 @@ std::pair<bool, std::string> average_g(const std::vector<value>& vectorArgument,
 }
 
 /// Return the length of a string.
-std::pair<bool, std::string> length_g( const std::vector< value >& vectorArgument, value* pvalueResult )
+std::pair<bool, std::string> length_g( std::span<const value> vectorArgument, value* pvalueResult )
 {                                                                                                  assert( vectorArgument.size() > 0 );
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) { return {false, "length_g - Invalid argument type"}; }
@@ -41,7 +41,7 @@ std::pair<bool, std::string> length_g( const std::vector< value >& vectorArgumen
 /// Return the maximum of multiple values. If the first argument is a string, all arguments will be treated
 /// as strings and the lexicographically maximum string will be returned. Otherwise, all arguments will be
 /// treated as numbers and the maximum number will be returned.
-std::pair<bool, std::string> max_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> max_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "max requires at least 1 argument" };
 
@@ -74,7 +74,7 @@ std::pair<bool, std::string> max_g(const std::vector<value>& vectorArgument, val
 /// Return the minimum of multiple values. If the first argument is a string, all arguments will be treated
 /// as strings and the lexicographically minimum string will be returned. Otherwise, all arguments will be
 /// treated as numbers and the minimum number will be returned.
-std::pair<bool, std::string> min_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> min_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "min requires at least 1 argument" };
 
@@ -107,7 +107,7 @@ std::pair<bool, std::string> min_g(const std::vector<value>& vectorArgument, val
 
 /// Return true if all arguments evaluate to true (logical AND across all arguments).
 /// Arguments are treated as booleans according to the value's truthiness.
-std::pair<bool, std::string> all_true_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> all_true_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "all_true requires at least 1 argument" };
 
@@ -126,7 +126,7 @@ std::pair<bool, std::string> all_true_g(const std::vector<value>& vectorArgument
 
 /// Return true if any argument evaluates to true (logical OR across all arguments).
 /// Arguments are treated as booleans according to the value's truthiness.
-std::pair<bool, std::string> any_true_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> any_true_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "any_true requires at least 1 argument" };
 
@@ -146,7 +146,7 @@ std::pair<bool, std::string> any_true_g(const std::vector<value>& vectorArgument
 /// Sum multiple numbers or concatenate strings and return the result. If the first argument is a
 /// string, all arguments will be treated as strings and concatenated. Otherwise, all arguments
 /// will be treated as numbers and summed.
-std::pair<bool, std::string> sum_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> sum_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "sum requires at least 1 argument" };
 
@@ -174,7 +174,7 @@ std::pair<bool, std::string> sum_g(const std::vector<value>& vectorArgument, val
 /// Return the median value from a list of numbers.
 /// If the first argument is a string, all arguments will be treated as strings and the median
 /// string (lexicographically middle) will be returned. Otherwise, numeric median is returned.
-std::pair<bool, std::string> median_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> median_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "median requires at least 1 argument" };
 
@@ -220,7 +220,7 @@ std::pair<bool, std::string> median_g(const std::vector<value>& vectorArgument, 
 
 /// Calculate the sample standard deviation of a list of numbers.
 /// Only works with numeric arguments.
-std::pair<bool, std::string> stddev_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> stddev_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "stddev requires at least 1 argument" };
    
@@ -248,7 +248,7 @@ std::pair<bool, std::string> stddev_g(const std::vector<value>& vectorArgument, 
 
 /// Return the product of multiple numbers.
 /// If the first argument is a string, returns an error since product doesn't make sense for strings.
-std::pair<bool, std::string> product_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> product_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "product requires at least 1 argument" };
  
@@ -260,7 +260,7 @@ std::pair<bool, std::string> product_g(const std::vector<value>& vectorArgument,
 
 /// Calculate the sample variance of a list of numbers.
 /// Only works with numeric arguments.
-std::pair<bool, std::string> variance_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> variance_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "variance requires at least 1 argument" };
    
@@ -287,7 +287,7 @@ std::pair<bool, std::string> variance_g(const std::vector<value>& vectorArgument
 /// Return the first non-null value from the list of arguments.
 /// If all arguments are null, returns null.
 /// This function handles any value types (strings, numbers, booleans, etc.)
-std::pair<bool, std::string> coalesce_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> coalesce_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "coalesce requires at least 1 argument" };
 
@@ -306,7 +306,7 @@ std::pair<bool, std::string> coalesce_g(const std::vector<value>& vectorArgument
 }
 
 /// Check if a value exists (is not null) and return the value if it exists, otherwise return null.
-std::pair<bool, std::string> exists_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> exists_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& v_ = vectorArgument[1];
 
@@ -329,7 +329,7 @@ std::pair<bool, std::string> exists_g(const std::vector<value>& vectorArgument, 
    
 
 /// Calculate absolute value
-std::pair<bool, std::string> abs_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> abs_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -352,7 +352,7 @@ std::pair<bool, std::string> abs_g(const std::vector<value>& vectorArgument, val
 }
 
 /// Round number to nearest integer or specified decimal places
-std::pair<bool, std::string> round_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> round_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -389,7 +389,7 @@ std::pair<bool, std::string> round_g(const std::vector<value>& vectorArgument, v
 }
 
 /// Calculate floor of number
-std::pair<bool, std::string> floor_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> floor_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
 
@@ -401,7 +401,7 @@ std::pair<bool, std::string> floor_g(const std::vector<value>& vectorArgument, v
 }
 
 /// Calculate ceiling of number
-std::pair<bool, std::string> ceil_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> ceil_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -413,7 +413,7 @@ std::pair<bool, std::string> ceil_g(const std::vector<value>& vectorArgument, va
 }
 
 /// Conditional: returns second argument if first is true, third argument otherwise
-std::pair<bool, std::string> if_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> if_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 2);
    const auto& condition_ = vectorArgument[2];
    const auto& true_value_ = vectorArgument[1];
@@ -426,7 +426,7 @@ std::pair<bool, std::string> if_g(const std::vector<value>& vectorArgument, valu
 }
 
 /// Check if value is null
-std::pair<bool, std::string> is_null_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> is_null_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -435,7 +435,7 @@ std::pair<bool, std::string> is_null_g(const std::vector<value>& vectorArgument,
 }
 
 /// Check if value is not null
-std::pair<bool, std::string> is_not_null_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> is_not_null_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -448,7 +448,7 @@ std::pair<bool, std::string> is_not_null_g(const std::vector<value>& vectorArgum
 //============================================================================
 
 /// Converts the first argument to lower case and returns it as a string.
-std::pair<bool, std::string> tolower_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> tolower_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);                       
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) 
@@ -470,7 +470,7 @@ std::pair<bool, std::string> tolower_g(const std::vector<value>& vectorArgument,
 }
 
 /// Converts the first argument to upper case and returns it as a string.
-std::pair<bool, std::string> toupper_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> toupper_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);                       
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) 
@@ -492,7 +492,7 @@ std::pair<bool, std::string> toupper_g(const std::vector<value>& vectorArgument,
 }
 
 /// Count the number of occurrences of a word (needle) in text (haystack).
-std::pair<bool, std::string> count_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> count_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& haystack_ = vectorArgument[1];
    const auto& needle_ = vectorArgument[0];
@@ -520,7 +520,7 @@ std::pair<bool, std::string> count_g(const std::vector< value >& vectorArgument,
 /// - key: Optional XOR key (uses server default if not provided)
 /// - direction: Optional "encrypt" or "decrypt" (auto-detected if omitted)
 /// Returns: base64 encoded encrypted string or decrypted original text
-std::pair<bool, std::string> crypt_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> crypt_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    int iArgumentIndex = (int)vectorArgument.size() - 1;
    const auto& input_ = vectorArgument[iArgumentIndex];
@@ -617,7 +617,7 @@ std::pair<bool, std::string> crypt_g(const std::vector<value>& vectorArgument, v
 
 /// Find the position of the first occurrence of word (needle) in text (haystack). Returns -1 if not found.
 /// takes three arguments, the third argument is the offset to start searching from (default is 0)
-std::pair<bool, std::string> find_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> find_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 2);
    const auto& text_ = vectorArgument[2];
    const auto& word_ = vectorArgument[1];
@@ -637,7 +637,7 @@ std::pair<bool, std::string> find_g(const std::vector< value >& vectorArgument, 
 }
 
 /// Check if any of the needles (all arguments except last, that is first)
-std::pair<bool, std::string> has_g( const std::vector< value >& vectorArgument, value* pvalueResult )
+std::pair<bool, std::string> has_g( std::span<const value> vectorArgument, value* pvalueResult )
 {
    if( vectorArgument.empty() ) return { false, "has requires at least 1 argument" };
 
@@ -681,7 +681,7 @@ std::pair<bool, std::string> has_g( const std::vector< value >& vectorArgument, 
 }
 
 /// Check if word (needle) is not contained in text (haystack).
-std::pair<bool, std::string> missing_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> missing_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& haystack_ = vectorArgument[1];
    const auto& needle_ = vectorArgument[0];
@@ -696,7 +696,7 @@ std::pair<bool, std::string> missing_g(const std::vector< value >& vectorArgumen
 }
 
 /// Check if text (haystack) starts with prefix (start).
-std::pair<bool, std::string> starts_with_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> starts_with_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& haystack_ = vectorArgument[1];
    const auto& prefix_ = vectorArgument[0];
@@ -711,7 +711,7 @@ std::pair<bool, std::string> starts_with_g(const std::vector< value >& vectorArg
 }
 
 /// Check if text (haystack) ends with suffix (end).
-std::pair<bool, std::string> ends_with_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> ends_with_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& haystack_ = vectorArgument[1];
    const auto& suffix_ = vectorArgument[0];
@@ -758,7 +758,7 @@ std::vector<std::string> extract_tags(std::string_view text)
 }
 
 /// Trim whitespace from both ends of string
-std::pair<bool, std::string> trim_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> trim_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) 
@@ -783,7 +783,7 @@ std::pair<bool, std::string> trim_g(const std::vector<value>& vectorArgument, va
 }
 
 /// Trim whitespace from left side of string
-std::pair<bool, std::string> ltrim_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> ltrim_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) 
@@ -806,7 +806,7 @@ std::pair<bool, std::string> ltrim_g(const std::vector<value>& vectorArgument, v
 }
 
 /// Trim whitespace from right side of string
-std::pair<bool, std::string> rtrim_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> rtrim_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) 
@@ -829,7 +829,7 @@ std::pair<bool, std::string> rtrim_g(const std::vector<value>& vectorArgument, v
 }
 
 /// Extract substring from text starting at position with given length
-std::pair<bool, std::string> substring_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> substring_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 2);
    const auto& text_ = vectorArgument[2];
    const auto& start_ = vectorArgument[1];
@@ -855,7 +855,7 @@ std::pair<bool, std::string> substring_g(const std::vector<value>& vectorArgumen
 }
 
 /// Replace all occurrences of search string with replacement string
-std::pair<bool, std::string> replace_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> replace_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 2);
    const auto& text_ = vectorArgument[2];
    const auto& search_ = vectorArgument[1];
@@ -887,7 +887,7 @@ std::pair<bool, std::string> replace_g(const std::vector<value>& vectorArgument,
 }
 
 /// Reverse the characters in a string
-std::pair<bool, std::string> reverse_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> reverse_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    if( v_.is_string() == false ) 
@@ -908,7 +908,7 @@ std::pair<bool, std::string> reverse_g(const std::vector<value>& vectorArgument,
 }
 
 /// Repeat string N times
-std::pair<bool, std::string> repeat_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> repeat_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& text_ = vectorArgument[1];
    const auto& count_ = vectorArgument[0];
@@ -938,7 +938,7 @@ std::pair<bool, std::string> repeat_g(const std::vector<value>& vectorArgument, 
 }
 
 /// Check if string represents a numeric value
-std::pair<bool, std::string> is_numeric_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> is_numeric_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -975,7 +975,7 @@ std::pair<bool, std::string> is_numeric_g(const std::vector<value>& vectorArgume
 }
 
 /// Check if string contains only alphabetic characters
-std::pair<bool, std::string> is_alpha_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> is_alpha_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -998,7 +998,7 @@ std::pair<bool, std::string> is_alpha_g(const std::vector<value>& vectorArgument
 }
 
 /// Check if string is empty or contains only whitespace
-std::pair<bool, std::string> is_empty_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> is_empty_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& v_ = vectorArgument[0];
    
@@ -1023,7 +1023,7 @@ std::pair<bool, std::string> is_empty_g(const std::vector<value>& vectorArgument
 }
 
 /// Get character at specific position in string
-std::pair<bool, std::string> char_at_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> char_at_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& text_ = vectorArgument[1];
    const auto& position_ = vectorArgument[0];
@@ -1047,7 +1047,7 @@ std::pair<bool, std::string> char_at_g(const std::vector<value>& vectorArgument,
 }
 
 /// Get N characters from left side of string
-std::pair<bool, std::string> left_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> left_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& text_ = vectorArgument[1];
    const auto& count_ = vectorArgument[0];
@@ -1064,7 +1064,7 @@ std::pair<bool, std::string> left_g(const std::vector<value>& vectorArgument, va
 }
 
 /// Get N characters from right side of string
-std::pair<bool, std::string> right_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> right_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& text_ = vectorArgument[1];
    const auto& count_ = vectorArgument[0];
@@ -1088,7 +1088,7 @@ std::pair<bool, std::string> right_g(const std::vector<value>& vectorArgument, v
 }
 
 /// Extract substring 
-std::pair<bool, std::string> mid_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> mid_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 2);
    const auto& text_ = vectorArgument[2];
    const auto& start_ = vectorArgument[1];
@@ -1164,7 +1164,7 @@ namespace detail
 }
 
 /// Check if tag (needle) is contained in the tags of text (haystack).
-std::pair<bool, std::string> has_tag_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> has_tag_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 1);
    const auto& tag_ = vectorArgument[0];
    const auto& text_ = vectorArgument[1];
@@ -1198,7 +1198,7 @@ std::pair<bool, std::string> has_tag_g(const std::vector< value >& vectorArgumen
 }
 
 /// Format IP address as hex string, optionally truncating to specified size (number of characters)
-std::pair<bool, std::string> ip_format_g( const std::vector<value>& vectorArgument, value* pvalueResult )
+std::pair<bool, std::string> ip_format_g( std::span<const value> vectorArgument, value* pvalueResult )
 {                                                                                                  assert(vectorArgument.size() > 2);
    const auto& ip_ = vectorArgument[2];
    const auto& format_ = vectorArgument[1];
@@ -1220,7 +1220,7 @@ std::pair<bool, std::string> ip_format_g( const std::vector<value>& vectorArgume
 }
 
 /// Validate if string is a valid IP address, returns formatted IP if valid, otherwise returns empty string
-std::pair<bool, std::string> ip_validate_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> ip_validate_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert( vectorArgument.size() > 0 );
    const auto& ip_ = vectorArgument[0];
    if( ip_.is_string() )
@@ -1233,7 +1233,7 @@ std::pair<bool, std::string> ip_validate_g(const std::vector<value>& vectorArgum
 }
 
 /// Join multiple values into a single string with a specified delimiter (last argument is the delimiter)
-std::pair<bool, std::string> join_g( const std::vector<value>& vectorArgument, value* pvalueResult )
+std::pair<bool, std::string> join_g( std::span<const value> vectorArgument, value* pvalueResult )
 {                                                                                                  assert( vectorArgument.size() > 0 );
    if( vectorArgument.size() < 2 ) return { false, "join_g requires at least 2 arguments" };
 
@@ -1267,7 +1267,7 @@ std::pair<bool, std::string> join_g( const std::vector<value>& vectorArgument, v
 }
 
 /// Returns a comma-separated list of unique tags from text.
-std::pair<bool, std::string> list_tags_g(const std::vector< value >& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> list_tags_g(std::span<const value> vectorArgument, value* pvalueResult)
 {                                                                                                  assert(vectorArgument.size() > 0);
    const auto& text_ = vectorArgument[0];
    if( text_.is_string() )

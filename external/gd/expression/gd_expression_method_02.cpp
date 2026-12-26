@@ -147,7 +147,7 @@ namespace {
    }
 
    /// Join all values as text separated by a space
-   std::string console_join_(const std::vector<value>& vectorArgument)
+   std::string console_join_(std::span<const value> vectorArgument)
    {
       std::string stringResult;
       for( const auto& valueArgument : vectorArgument )
@@ -227,7 +227,7 @@ namespace {
 //============================================================================
 
 /// Ring the terminal bell, nothing is written if output is not a terminal.
-std::pair<bool, std::string> beep_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> beep_g(std::span<const value> vectorArgument)
 {
    if( console_is_terminal_(eConsoleStreamOutput) == true ) { std::cout << '\a' << std::flush; }
    return { true, "" };
@@ -235,7 +235,7 @@ std::pair<bool, std::string> beep_g(const std::vector<value>& vectorArgument)
 
 /// Ask user to select one of the options. Options are listed as a numbered menu and the
 /// selected number is returned (1 for first option). Asks again until a valid number is entered.
-std::pair<bool, std::string> choose_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> choose_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) return { false, "choose requires a prompt and at least 1 option" };
 
@@ -269,7 +269,7 @@ std::pair<bool, std::string> choose_g(const std::vector<value>& vectorArgument, 
 }
 
 /// Clear the screen and move cursor to top left, nothing is done if output is not a terminal.
-std::pair<bool, std::string> clear_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> clear_g(std::span<const value> vectorArgument)
 {
    if( console_is_ansi_() == true ) { std::cout << "\x1b[2J\x1b[H" << std::flush; }
    return { true, "" };
@@ -278,7 +278,7 @@ std::pair<bool, std::string> clear_g(const std::vector<value>& vectorArgument)
 /// Return text wrapped in ANSI style codes. Style is one or more names separated by space, comma or plus,
 /// for example "red", "bold green" or "white,bg_blue". If output is not a terminal, or environment
 /// variable NO_COLOR is set, the text is returned unchanged.
-std::pair<bool, std::string> color_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> color_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) return { false, "color requires 2 arguments" };
 
@@ -312,7 +312,7 @@ std::pair<bool, std::string> color_g(const std::vector<value>& vectorArgument, v
 
 /// Ask a yes/no question and return answer as boolean. Empty answer returns the default value
 /// (second argument). Accepts y, yes, true, 1 and n, no, false, 0. Asks again for any other answer.
-std::pair<bool, std::string> confirm_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> confirm_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) return { false, "confirm requires 2 arguments" };
 
@@ -335,7 +335,7 @@ std::pair<bool, std::string> confirm_g(const std::vector<value>& vectorArgument,
 }
 
 /// Print values separated by a space and a newline to standard error.
-std::pair<bool, std::string> error_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> error_g(std::span<const value> vectorArgument)
 {
    std::cout << std::flush;                                                   // keep order between standard output and standard error
    std::cerr << console_join_(vectorArgument) << std::endl;
@@ -343,7 +343,7 @@ std::pair<bool, std::string> error_g(const std::vector<value>& vectorArgument)
 }
 
 /// Show prompt and read one line as string.
-std::pair<bool, std::string> input_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> input_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "input requires 1 argument" };
 
@@ -357,7 +357,7 @@ std::pair<bool, std::string> input_g(const std::vector<value>& vectorArgument, v
 
 /// Show prompt and read a number. Returns integer if input is a whole number, otherwise double.
 /// If input is empty or not a number, the default (second argument) is returned.
-std::pair<bool, std::string> input_number_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> input_number_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.size() < 2 ) return { false, "input_number requires 2 arguments" };
 
@@ -373,14 +373,14 @@ std::pair<bool, std::string> input_number_g(const std::vector<value>& vectorArgu
 }
 
 /// Return true if standard output is an interactive terminal.
-std::pair<bool, std::string> is_tty_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> is_tty_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    *pvalueResult = value( console_is_terminal_(eConsoleStreamOutput) );
    return { true, "" };
 }
 
 /// Show prompt and read one line without echo, used for passwords.
-std::pair<bool, std::string> password_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> password_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    if( vectorArgument.empty() ) return { false, "password requires 1 argument" };
 
@@ -394,7 +394,7 @@ std::pair<bool, std::string> password_g(const std::vector<value>& vectorArgument
 
 /// Wait for enter. Optional argument is the text to show, default is "Press enter to continue...".
 /// End of input stream is not an error, it just continues.
-std::pair<bool, std::string> pause_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> pause_g(std::span<const value> vectorArgument)
 {
    std::string stringPrompt = vectorArgument.empty() ? std::string("Press enter to continue...") : console_join_(vectorArgument);
    console_write_prompt_(stringPrompt);
@@ -404,21 +404,21 @@ std::pair<bool, std::string> pause_g(const std::vector<value>& vectorArgument)
 }
 
 /// Print values separated by a space, without newline.
-std::pair<bool, std::string> print_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> print_g(std::span<const value> vectorArgument)
 {
    std::cout << console_join_(vectorArgument) << std::flush;
    return { true, "" };
 }
 
 /// Print values separated by a space, followed by a newline.
-std::pair<bool, std::string> println_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> println_g(std::span<const value> vectorArgument)
 {
    std::cout << console_join_(vectorArgument) << '\n' << std::flush;
    return { true, "" };
 }
 
 /// Return number of rows in terminal, 24 if unknown.
-std::pair<bool, std::string> term_height_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> term_height_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    unsigned uWidth = 80, uHeight = 24;
    console_get_size_(&uWidth, &uHeight);
@@ -427,7 +427,7 @@ std::pair<bool, std::string> term_height_g(const std::vector<value>& vectorArgum
 }
 
 /// Return number of columns in terminal, 80 if unknown.
-std::pair<bool, std::string> term_width_g(const std::vector<value>& vectorArgument, value* pvalueResult)
+std::pair<bool, std::string> term_width_g(std::span<const value> vectorArgument, value* pvalueResult)
 {
    unsigned uWidth = 80, uHeight = 24;
    console_get_size_(&uWidth, &uHeight);
@@ -436,7 +436,7 @@ std::pair<bool, std::string> term_width_g(const std::vector<value>& vectorArgume
 }
 
 /// Set title of the terminal window, nothing is done if output is not a terminal.
-std::pair<bool, std::string> title_g(const std::vector<value>& vectorArgument)
+std::pair<bool, std::string> title_g(std::span<const value> vectorArgument)
 {
    if( vectorArgument.empty() ) return { false, "title requires 1 argument" };
    if( console_is_terminal_(eConsoleStreamOutput) == false ) return { true, "" };
