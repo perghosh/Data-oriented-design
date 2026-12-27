@@ -24,6 +24,7 @@
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <mutex>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -52,7 +53,7 @@ enum class severity : unsigned char
  */
 constexpr std::string_view severity_name_g(severity eSeverity);
 
-template<severity eMinimumSeverity = severity::verbose, bool bEnabled = true>
+template<severity eMinimumSeverity = severity::verbose, bool bEnabled = true, bool bThread = false>
 class basic_logger;
 
 template<typename LOGGER, severity eMessageSeverity>
@@ -161,6 +162,49 @@ struct message_data<true>
    gd::argument::arguments_local<256> m_argumentsMessage; ///< 256-byte expression buffer
 };
 
+/** ---------------------------------------------------------------------------
+ * @brief Provides per-logger mutex storage when thread-safe logging is enabled.
+ *
+ * The primary template is empty, eliminating mutex state when thread-safe mode
+ * is disabled.
+ *
+ * @tparam bThread whether logger operations are synchronized with a mutex
+ */
+template<bool bThread>
+struct mutex_data
+{
+};
+
+template<>
+struct mutex_data<true>
+{
+   /// Return the mutex guarding retained logger state.
+   std::mutex& mutex() const { return m_mutex; }
+
+   mutable std::mutex m_mutex; ///< protects retained messages and dump settings
+};
+
+/** ---------------------------------------------------------------------------
+ * @brief Provides dump re-entry state and optional dump locking.
+ *
+ * @tparam bThread whether dump operations are serialized across threads
+ */
+template<bool bThread>
+struct dump_data
+{
+   bool m_bDumping = false; ///< true while a snapshot callback is running
+};
+
+template<>
+struct dump_data<true>
+{
+   /// Return the recursive mutex that serializes dump operations.
+   std::recursive_mutex& mutex() const { return m_mutexDump; }
+
+   mutable std::recursive_mutex m_mutexDump; ///< serializes dump operations
+   bool m_bDumping = false;                   ///< true while a snapshot callback is running
+};
+
 }
 
 /**
@@ -175,7 +219,7 @@ struct message_data<true>
 template<typename LOGGER, severity eMessageSeverity>
 class message
 {
-   template<severity, bool> friend class basic_logger;
+   template<severity, bool, bool> friend class basic_logger;
 
 public:
    /**
@@ -230,6 +274,7 @@ private:
  *
  * @tparam eMinimumSeverity lowest severity accepted at compile time
  * @tparam bEnabled false removes logger and builder message storage
+ * @tparam bThread true guards retained message state with a mutex
  *
  * @code
  * gd::log::basic_logger<gd::log::severity::warning> loggerBasic;
@@ -239,8 +284,13 @@ private:
  * loggerBasic.log<gd::log::severity::information>() << "filtered";
  * loggerBasic.log<gd::log::severity::error>() << "failed" << 7;
  * @endcode
+ *
+ * @code
+ * gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+ * loggerThreadSafe.log<gd::log::severity::error>() << "concurrent";
+ * @endcode
  */
-template<severity eMinimumSeverity, bool bEnabled>
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 class basic_logger
 {
    template<typename LOGGER, severity> friend class message;
@@ -251,8 +301,9 @@ public:
    using container_type = std::vector<gd::argument::arguments>;
 
    static constexpr bool enabled_s = bEnabled;                                ///< compile-time logging switch
+   static constexpr bool thread_safe_s = bThread;                             ///< compile-time thread-safety switch
    static constexpr severity minimum_severity_s = eMinimumSeverity;           ///< compile-time severity threshold
-   static constexpr std::string_view severity_key_s = "severity";            ///< first argument name in every stored message
+   static constexpr std::string_view severity_key_s = "severity";            ///< first argument in every stored message
 
    /// Construct an empty logger.
    basic_logger();
@@ -271,13 +322,13 @@ public:
     * @brief Begin a message using a runtime severity value.
     * @param eSeverity severity assigned to the completed message
     */
-   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled>> operator[](severity eSeverity);
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> operator[](severity eSeverity);
 
    /**
     * @brief Begin a message using a mapped severity name.
     * @param stringSeverity name resolved by severity_mapper
     */
-   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled>> operator[](std::string_view stringSeverity);
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> operator[](std::string_view stringSeverity);
 
    /// Set the callback used by dump operations.
    void set_callback(callback_type callbackDump_);
@@ -311,6 +362,8 @@ public:
 
    /**
     * @brief Return retained messages for host-controlled inspection.
+    * @details In thread-safe mode, callers must synchronize external access if
+    * returned references can be observed while other threads log.
     * @return const view of the heap-owned message container
     */
    const container_type& messages() const;
@@ -323,6 +376,8 @@ private:
    void add_message(const gd::argument::arguments& argumentsMessage);
 
    internal::messages<bEnabled> m_messages; ///< compile-time optional retained state
+   internal::mutex_data<bThread> m_mutexdata; ///< compile-time optional mutex for retained state
+   internal::dump_data<bThread> m_dumpdata; ///< re-entry guard and optional dump locking
 };
 
 /** --------------------------------------------------------------------------- log_if_enabled_g
@@ -340,8 +395,8 @@ private:
  * });
  * @endcode
  */
-template<severity eMessageSeverity, severity eMinimumSeverity, bool bEnabled, typename FUNCTION>
-void log_if_enabled_g(basic_logger<eMinimumSeverity, bEnabled>& logger_, FUNCTION&& functionLog_);
+template<severity eMessageSeverity, severity eMinimumSeverity, bool bEnabled, bool bThread, typename FUNCTION>
+void log_if_enabled_g(basic_logger<eMinimumSeverity, bEnabled, bThread>& logger_, FUNCTION&& functionLog_);
 
 constexpr std::string_view severity_name_g(severity eSeverity)
 {
@@ -389,7 +444,11 @@ public:
    }
 
    /// Store an active message unless it was cancelled or disabled.
-   ~basic_logger_message() { commit(); }
+   ~basic_logger_message()
+   {
+      try { commit(); }
+      catch( ... ) {}
+   }
 
    basic_logger_message(const basic_logger_message&) = delete;
    basic_logger_message& operator=(const basic_logger_message&) = delete;
@@ -471,7 +530,11 @@ message<LOGGER, eMessageSeverity>::message(LOGGER& logger_): m_plogger(&logger_)
 template<typename LOGGER, severity eMessageSeverity>
 message<LOGGER, eMessageSeverity>::~message()
 {
-   if( m_bActive == true ) commit();
+   if( m_bActive == true )
+   {
+      try { commit(); }
+      catch( ... ) {}
+   }
 }
 
 template<typename LOGGER, severity eMessageSeverity>
@@ -527,127 +590,237 @@ void message<LOGGER, eMessageSeverity>::commit()
 template<typename LOGGER, severity eMessageSeverity>
 void message<LOGGER, eMessageSeverity>::cancel() noexcept { m_bActive = false; }
 
-template<severity eMinimumSeverity, bool bEnabled>
-basic_logger<eMinimumSeverity, bEnabled>::basic_logger()
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::basic_logger()
 {
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-basic_logger<eMinimumSeverity, bEnabled>::~basic_logger() {}
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::~basic_logger()
+{
+   try { dump(); }
+   catch( ... ) {}
+}
 
-template<severity eMinimumSeverity, bool bEnabled>
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 template<severity eMessageSeverity>
-constexpr bool basic_logger<eMinimumSeverity, bEnabled>::is_enabled_s()
+constexpr bool basic_logger<eMinimumSeverity, bEnabled, bThread>::is_enabled_s()
 {
    if constexpr( bEnabled == false ) return false;
    return static_cast<unsigned>(eMessageSeverity) >= static_cast<unsigned>(eMinimumSeverity);
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 template<severity eMessageSeverity>
-message<basic_logger<eMinimumSeverity, bEnabled>, eMessageSeverity>
-basic_logger<eMinimumSeverity, bEnabled>::log()
+message<basic_logger<eMinimumSeverity, bEnabled, bThread>, eMessageSeverity>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::log()
 {
    return message<basic_logger, eMessageSeverity>(*this);
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-basic_logger_message<basic_logger<eMinimumSeverity, bEnabled>>
-basic_logger<eMinimumSeverity, bEnabled>::operator[](severity eSeverity)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](severity eSeverity)
 {
-   return basic_logger_message<basic_logger<eMinimumSeverity, bEnabled>>(*this, eSeverity);
+   return basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>(*this, eSeverity);
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-basic_logger_message<basic_logger<eMinimumSeverity, bEnabled>>
-basic_logger<eMinimumSeverity, bEnabled>::operator[](std::string_view stringSeverity)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](std::string_view stringSeverity)
 {
-   return operator[](severity_mapper<basic_logger<eMinimumSeverity, bEnabled>>::map(stringSeverity));
+   return operator[](severity_mapper<basic_logger<eMinimumSeverity, bEnabled, bThread>>::map(stringSeverity));
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-void basic_logger<eMinimumSeverity, bEnabled>::set_callback(callback_type callbackDump)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_callback(callback_type callbackDump)
 {
-   if constexpr( bEnabled == true ) m_messages.m_callbackDump = std::move(callbackDump);
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         m_messages.m_callbackDump = std::move(callbackDump);
+      }
+      else
+      {
+         m_messages.m_callbackDump = std::move(callbackDump);
+      }
+   }
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-void basic_logger<eMinimumSeverity, bEnabled>::set_dump_interval(std::size_t uMessageCount)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_dump_interval(std::size_t uMessageCount)
 {
-   if constexpr( bEnabled == true ) m_messages.m_uDumpInterval = uMessageCount;
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         m_messages.m_uDumpInterval = uMessageCount;
+      }
+      else
+      {
+         m_messages.m_uDumpInterval = uMessageCount;
+      }
+   }
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-std::size_t basic_logger<eMinimumSeverity, bEnabled>::get_dump_interval() const
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::get_dump_interval() const
 {
-   if constexpr( bEnabled == true ) return m_messages.interval();
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         return m_messages.interval();
+      }
+      else
+      {
+         return m_messages.interval();
+      }
+   }
    else return 0;
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-std::size_t basic_logger<eMinimumSeverity, bEnabled>::dump(bool bClear)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(bool bClear)
 {
-   if constexpr( bEnabled == true ) return dump(m_messages.m_callbackDump, bClear);
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         callback_type callbackDump;
+         {
+            std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+            callbackDump = m_messages.m_callbackDump;
+         }
+         return dump(std::move(callbackDump), bClear);
+      }
+      else
+      {
+         return dump(m_messages.m_callbackDump, bClear);
+      }
+   }
    else return 0;
 }
 
 /** --------------------------------------------------------------------------- dump
  * @brief Dump a snapshot of retained messages through the supplied callback.
  *
- * The callback is invoked once for each message present when dumping begins. If
- * clearing is requested, only the messages in that snapshot are removed; messages
- * added while callbacks are running are retained.
+ * The callback is invoked once for each message present when dumping begins.
+ * Clearing exchanges the current retained container with the callback snapshot,
+ * so messages added while callbacks are running remain retained. Dumps from
+ * another thread wait for their turn; recursive dump attempts are ignored.
  *
  * @param callbackDump_ callback receiving each retained message; an empty callback dumps nothing
  * @param bClear whether to remove the delivered snapshot after all callback invocations
  * @return number of messages in the delivered snapshot, or zero when logging is
  * disabled or the callback is empty
  */
-template<severity eMinimumSeverity, bool bEnabled>
-std::size_t basic_logger<eMinimumSeverity, bEnabled>::dump(callback_type callbackDump, bool bClear)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(callback_type callbackDump, bool bClear)
 {
    if constexpr( bEnabled == true )
    {
       if( static_cast<bool>(callbackDump) == false ) return 0;
 
-      const std::size_t uMessageCount = m_messages.m_vectorMessage.size();
-      container_type vectorMessage(m_messages.m_vectorMessage.begin(), m_messages.m_vectorMessage.begin() + uMessageCount);
-      for( const gd::argument::arguments& argumentsMessage : vectorMessage )
+      struct dump_guard_s
       {
-         callbackDump(argumentsMessage);
-      }
-      if( bClear == true && m_messages.m_vectorMessage.size() >= uMessageCount )
+         bool& m_bDumping;
+         ~dump_guard_s() noexcept { m_bDumping = false; }
+      };
+
+      container_type vectorMessage;
+
+      if constexpr( bThread == true )
       {
-         m_messages.m_vectorMessage.erase(m_messages.m_vectorMessage.begin(), m_messages.m_vectorMessage.begin() + uMessageCount);
+         std::lock_guard<std::recursive_mutex> lockDump(m_dumpdata.mutex());
+         if( m_dumpdata.m_bDumping == true ) return 0;
+
+         m_dumpdata.m_bDumping = true;
+         dump_guard_s guardDumping{m_dumpdata.m_bDumping};
+
+         {
+            std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+            if( bClear == true ) vectorMessage.swap(m_messages.m_vectorMessage);
+            else vectorMessage = m_messages.m_vectorMessage;
+         }
+
+         for( const gd::argument::arguments& argumentsMessage : vectorMessage )
+         {
+            callbackDump(argumentsMessage);
+         }
+
+         return vectorMessage.size();
       }
-      return uMessageCount;
+      else
+      {
+         if( m_dumpdata.m_bDumping == true ) return 0;
+
+         m_dumpdata.m_bDumping = true;
+         dump_guard_s guardDumping{m_dumpdata.m_bDumping};
+
+         if( bClear == true ) vectorMessage.swap(m_messages.m_vectorMessage);
+         else vectorMessage = m_messages.m_vectorMessage;
+
+         for( const gd::argument::arguments& argumentsMessage : vectorMessage )
+         {
+            callbackDump(argumentsMessage);
+         }
+
+         return vectorMessage.size();
+      }
    }
    else { return 0; }
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-void basic_logger<eMinimumSeverity, bEnabled>::clear()
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::clear()
 {
-   if constexpr( bEnabled == true ) m_messages.m_vectorMessage.clear();
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         m_messages.m_vectorMessage.clear();
+      }
+      else
+      {
+         m_messages.m_vectorMessage.clear();
+      }
+   }
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-std::size_t basic_logger<eMinimumSeverity, bEnabled>::size() const
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::size() const
 {
-   if constexpr( bEnabled == true ) return m_messages.size();
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         return m_messages.size();
+      }
+      else
+      {
+         return m_messages.size();
+      }
+   }
    else return 0;
 }
 
-template<severity eMinimumSeverity, bool bEnabled>
-bool basic_logger<eMinimumSeverity, bEnabled>::empty() const
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+bool basic_logger<eMinimumSeverity, bEnabled, bThread>::empty() const
 {
    return size() == 0;
 }
 
 /// @brief Return retained messages for host-controlled inspection. ----------- messages
-template<severity eMinimumSeverity, bool bEnabled>
-const typename basic_logger<eMinimumSeverity, bEnabled>::container_type&
-basic_logger<eMinimumSeverity, bEnabled>::messages() const
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+const typename basic_logger<eMinimumSeverity, bEnabled, bThread>::container_type&
+basic_logger<eMinimumSeverity, bEnabled, bThread>::messages() const
 {
    if constexpr( bEnabled == true )
    {
@@ -672,20 +845,33 @@ basic_logger<eMinimumSeverity, bEnabled>::messages() const
  * @tparam bEnabled compile-time logging switch
  * @param argumentsMessage completed message to retain
  */
-template<severity eMinimumSeverity, bool bEnabled>
-void basic_logger<eMinimumSeverity, bEnabled>::add_message(const gd::argument::arguments& argumentsMessage)
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::add_message(const gd::argument::arguments& argumentsMessage)
 {
    if constexpr( bEnabled == true )
    {
-      m_messages.get_messages().emplace_back(argumentsMessage);
-      if( m_messages.interval() != 0 && m_messages.size() >= m_messages.interval() ) dump();
+      if constexpr( bThread == true )
+      {
+         bool bDumpNow = false;
+         {
+            std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+            m_messages.get_messages().emplace_back(argumentsMessage);
+            bDumpNow = (m_messages.interval() != 0 && m_messages.size() >= m_messages.interval());
+         }
+         if( bDumpNow == true ) dump();
+      }
+      else
+      {
+         m_messages.get_messages().emplace_back(argumentsMessage);
+         if( m_messages.interval() != 0 && m_messages.size() >= m_messages.interval() ) dump();
+      }
    }
 }
 
-template<severity eMessageSeverity, severity eMinimumSeverity, bool bEnabled, typename FUNCTION>
-void log_if_enabled_g(basic_logger<eMinimumSeverity, bEnabled>& logger_, FUNCTION&& functionLog)
+template<severity eMessageSeverity, severity eMinimumSeverity, bool bEnabled, bool bThread, typename FUNCTION>
+void log_if_enabled_g(basic_logger<eMinimumSeverity, bEnabled, bThread>& logger_, FUNCTION&& functionLog)
 {
-   if constexpr( basic_logger<eMinimumSeverity, bEnabled>::template is_enabled_s<eMessageSeverity>() )
+   if constexpr( basic_logger<eMinimumSeverity, bEnabled, bThread>::template is_enabled_s<eMessageSeverity>() )
    {
       std::invoke(std::forward<FUNCTION>(functionLog), logger_.template log<eMessageSeverity>());
    }

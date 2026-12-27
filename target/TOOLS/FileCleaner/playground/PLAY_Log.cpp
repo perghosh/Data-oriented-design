@@ -6,7 +6,10 @@
 #include "catch2/catch_amalgamated.hpp"
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
+#include <thread>
+#include <vector>
 
 TEST_CASE("[log] basic logger fatal accepts fatal only", "[log]")
 {
@@ -135,6 +138,87 @@ TEST_CASE("[log] basic logger can be fully disabled", "[log]")
    REQUIRE( loggerDisabled.size() == 0 );
    REQUIRE( loggerDisabled.empty() );
    REQUIRE( loggerDisabled.dump() == 0 );
+}
+
+TEST_CASE("[log] basic logger callbacks throwing do not terminate from destructors", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+   loggerThreadSafe.set_dump_interval(1);
+   loggerThreadSafe.set_callback([](const gd::argument::arguments&)
+   {
+      throw std::runtime_error("callback failure");
+   });
+
+   REQUIRE_NOTHROW(loggerThreadSafe.log<gd::log::severity::error>() << "throwing callback");
+}
+
+TEST_CASE("[log] basic logger destructor dumps retained messages", "[log]")
+{
+   unsigned uCallbackCount = 0;
+
+   {
+      gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+      loggerThreadSafe.set_callback([&uCallbackCount](const gd::argument::arguments&)
+      {
+         uCallbackCount++;
+      });
+
+      loggerThreadSafe.log<gd::log::severity::error>() << "first";
+      loggerThreadSafe.log<gd::log::severity::warning>() << "second";
+   }
+
+   REQUIRE( uCallbackCount == 2 );
+}
+
+TEST_CASE("[log] basic logger dump prevents callback re-entry", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+
+   for( unsigned uMessageIndex = 0; uMessageIndex < 5; uMessageIndex++ )
+   {
+      loggerThreadSafe.log<gd::log::severity::error>() << uMessageIndex;
+   }
+
+   unsigned uCallbackCount = 0;
+   loggerThreadSafe.set_callback([&loggerThreadSafe, &uCallbackCount](const gd::argument::arguments&)
+   {
+      uCallbackCount++;
+      loggerThreadSafe.log<gd::log::severity::warning>() << "callback-log";
+      REQUIRE( loggerThreadSafe.dump() == 0 );
+   });
+
+   REQUIRE( loggerThreadSafe.dump() == 5 );
+   REQUIRE( uCallbackCount == 5 );
+   REQUIRE( loggerThreadSafe.size() == 5 );
+}
+
+TEST_CASE("[log] basic logger thread-safe mode supports concurrent logging", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+
+   constexpr unsigned uThreadCount = 4;
+   constexpr unsigned uMessageCountPerThread = 64;
+
+   std::vector<std::thread> vectorThread;
+   vectorThread.reserve(uThreadCount);
+
+   for( unsigned uThreadIndex = 0; uThreadIndex < uThreadCount; uThreadIndex++ )
+   {
+      vectorThread.emplace_back([&loggerThreadSafe]()
+      {
+         for( unsigned uMessageIndex = 0; uMessageIndex < uMessageCountPerThread; uMessageIndex++ )
+         {
+            loggerThreadSafe.log<gd::log::severity::error>() << "thread-safe" << uMessageIndex;
+         }
+      });
+   }
+
+   for( std::thread& threadWorker : vectorThread )
+   {
+      threadWorker.join();
+   }
+
+   REQUIRE( loggerThreadSafe.size() == (uThreadCount * uMessageCountPerThread) );
 }
 
 TEST_CASE("[log] runtime severity enum assignment", "[log]")
