@@ -568,11 +568,6 @@ public:
    template<typename VALUE> requires internal::basic_value<VALUE>
    basic_logger_message& operator=(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
 
-
-   /// @brief Append one value using assignment-style builder syntax.
-   template<typename VALUE> requires internal::basic_value<VALUE>
-   basic_logger_message& operator=(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
-
    /// @brief Store the message immediately instead of waiting for destruction.
    void commit()
    {

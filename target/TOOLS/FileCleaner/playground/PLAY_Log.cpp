@@ -300,3 +300,50 @@ TEST_CASE("[log] runtime severity primitive values print", "[log]")
       static_cast<unsigned>(gd::log::severity::warning));
    REQUIRE(loggerBasic.dump() == 1);
 }
+
+TEST_CASE("[log] basic logger prints every severity in a distinct color", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+
+   loggerThreadSafe.set_callback([](const gd::argument::arguments& argumentsMessage)
+   {
+      const unsigned uSeverity = argumentsMessage["severity"].as_uint();
+      const gd::log::severity eSeverity = static_cast<gd::log::severity>(uSeverity);
+
+      const char* szColor = "\x1b[0m";
+      switch( eSeverity )
+      {
+      case gd::log::severity::verbose:     szColor = "\x1b[90m"; break;
+      case gd::log::severity::debug:       szColor = "\x1b[36m"; break;
+      case gd::log::severity::information: szColor = "\x1b[32m"; break;
+      case gd::log::severity::warning:     szColor = "\x1b[33m"; break;
+      case gd::log::severity::error:       szColor = "\x1b[31m"; break;
+      case gd::log::severity::fatal:       szColor = "\x1b[35m"; break;
+      }
+
+      std::cout << szColor
+                << "[" << gd::log::severity_name_g(eSeverity) << "] "
+                << argumentsMessage.print()
+                << "\x1b[0m\n";
+   });
+
+   for( unsigned uMessageIndex = 0; uMessageIndex < 3; uMessageIndex++ )
+   {
+      loggerThreadSafe.log<gd::log::severity::verbose>()
+         .field("sample", uMessageIndex) << "verbose detail";
+      loggerThreadSafe.log<gd::log::severity::debug>()
+         .field("sample", uMessageIndex) << "debug detail";
+      loggerThreadSafe.log<gd::log::severity::information>()
+         .field("sample", uMessageIndex) << "operational detail";
+      loggerThreadSafe.log<gd::log::severity::warning>()
+         .field("sample", uMessageIndex) << "potential problem";
+      loggerThreadSafe.log<gd::log::severity::error>()
+         .field("sample", uMessageIndex) << "operation failed";
+      loggerThreadSafe.log<gd::log::severity::fatal>()
+         .field("sample", uMessageIndex) << "process cannot continue";
+   }
+
+   REQUIRE( loggerThreadSafe.size() == 18 );
+   REQUIRE( loggerThreadSafe.dump() == 18 );
+   REQUIRE( loggerThreadSafe.empty() );
+}
