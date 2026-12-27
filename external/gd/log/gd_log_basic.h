@@ -94,12 +94,12 @@ struct severity_mapper
     */
    static constexpr severity map(std::string_view stringSeverity)
    {
-      if( stringSeverity == "verbose" || stringSeverity == "VERBOSE" ) return severity::verbose;
-      if( stringSeverity == "debug" || stringSeverity == "DEBUG" ) return severity::debug;
-      if( stringSeverity == "information" || stringSeverity == "INFORMATION" ) return severity::information;
-      if( stringSeverity == "warning" || stringSeverity == "WARNING" ) return severity::warning;
-      if( stringSeverity == "error" || stringSeverity == "ERROR" ) return severity::error;
-      if( stringSeverity == "fatal" || stringSeverity == "FATAL" ) return severity::fatal;
+      if( stringSeverity == "verbose"     || stringSeverity == "VERBOSE" )       return severity::verbose;
+      if( stringSeverity == "debug"       || stringSeverity == "DEBUG" )         return severity::debug;
+      if( stringSeverity == "information" || stringSeverity == "INFORMATION" )   return severity::information;
+      if( stringSeverity == "warning"     || stringSeverity == "WARNING" )       return severity::warning;
+      if( stringSeverity == "error"       || stringSeverity == "ERROR" )         return severity::error;
+      if( stringSeverity == "fatal"       || stringSeverity == "FATAL" )         return severity::fatal;
       return severity::information;
    }
 };
@@ -148,12 +148,22 @@ struct messages<true>
    const std::vector<gd::argument::arguments>& get_messages() const { return m_vectorMessage; }
    /// Return the host callback used by dump operations.
    callback_type callback() const { return m_callbackDump; }
+   /// Set the host callback used by dump operations.
+   void set_callback(callback_type callbackDump) { m_callbackDump = std::move(callbackDump); }
    /// Return the configured automatic dump interval, or zero when automatic dumping is disabled.
    std::size_t interval() const { return m_uDumpInterval; }
    /// Set the configured automatic dump interval.
    void set_interval(std::size_t uMessageCount) { m_uDumpInterval = uMessageCount; }
    /// Return the number of retained messages.
    std::size_t size() const { return m_vectorMessage.size(); }
+   /// Remove all retained messages.
+   void clear() { m_vectorMessage.clear(); }
+   /// Append a completed message.
+   void append(const gd::argument::arguments& argumentsMessage) { m_vectorMessage.emplace_back(argumentsMessage); }
+   /// Copy retained messages into a snapshot.
+   void snapshot(std::vector<gd::argument::arguments>& vectorMessage) const { vectorMessage = m_vectorMessage; }
+   /// Exchange retained messages with a snapshot container.
+   void swap(std::vector<gd::argument::arguments>& vectorMessage) { m_vectorMessage.swap(vectorMessage); }
 
    std::vector<gd::argument::arguments> m_vectorMessage; ///< heap-owned retained messages
    callback_type m_callbackDump;                         ///< host callback used by dump operations
@@ -179,6 +189,17 @@ struct message_data
 template<>
 struct message_data<true>
 {
+   /// Append one or more values to the inline argument buffer.
+   template<typename... ARGUMENTS>
+   gd::argument::arguments_local<256>& append(ARGUMENTS&&... arguments)
+   {
+      m_argumentsMessage.append(std::forward<ARGUMENTS>(arguments)...);
+      return m_argumentsMessage;
+   }
+
+   /// Return the completed inline argument buffer.
+   const gd::argument::arguments_local<256>& arguments() const { return m_argumentsMessage; }
+
    gd::argument::arguments_local<256> m_argumentsMessage; ///< 256-byte expression buffer
 };
 
@@ -600,7 +621,7 @@ message<LOGGER, eMessageSeverity>::message(LOGGER& logger_): m_plogger(&logger_)
 {
    if constexpr( enabled_s == true )
    {
-      m_messagedata.m_argumentsMessage.append(LOGGER::severity_key_s, static_cast<unsigned>(eMessageSeverity));
+      m_messagedata.append(LOGGER::severity_key_s, static_cast<unsigned>(eMessageSeverity));
    }
 }
 
@@ -623,12 +644,11 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::append(VAL
       if constexpr( std::same_as<std::remove_cvref_t<VALUE>, bool> )
       {
          const bool bValue = value_;
-         m_messagedata.m_argumentsMessage.append(gd::argument::arguments::eTypeNumberBool,
-            reinterpret_cast<gd::argument::arguments::const_pointer>(&bValue), sizeof(bool));
+         m_messagedata.append(gd::argument::arguments::eTypeNumberBool, reinterpret_cast<gd::argument::arguments::const_pointer>(&bValue), sizeof(bool));
       }
       else
       {
-         m_messagedata.m_argumentsMessage.append(std::forward<VALUE>(value_));
+         m_messagedata.append(std::forward<VALUE>(value_));
       }
    }
 
@@ -642,7 +662,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::field(std:
 {
    if constexpr( enabled_s == true )
    {
-      m_messagedata.m_argumentsMessage.append(stringName, std::forward<VALUE>(value_));
+      m_messagedata.append(stringName, std::forward<VALUE>(value_));
    }
 
    return *this;
@@ -661,17 +681,19 @@ void message<LOGGER, eMessageSeverity>::commit()
 {
    if( m_bActive == false ) return;
    m_bActive = false;
-   if constexpr( enabled_s == true ) m_plogger->add_message(m_messagedata.m_argumentsMessage);
+   if constexpr( enabled_s == true ) m_plogger->add_message(m_messagedata.arguments());
 }
 
 template<typename LOGGER, severity eMessageSeverity>
 void message<LOGGER, eMessageSeverity>::cancel() noexcept { m_bActive = false; }
 
+/// @brief Construct an empty logger. ---------------------------------------- basic_logger
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::basic_logger()
 {
 }
 
+/// @brief Destroy the logger and deliver retained messages through the configured callback. -- ~basic_logger
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::~basic_logger()
 {
@@ -722,11 +744,11 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_callback(callback_ty
       if constexpr( bThread == true )
       {
          std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
-         m_messages.m_callbackDump = std::move(callbackDump);
+         m_messages.set_callback(std::move(callbackDump));
       }
       else
       {
-         m_messages.m_callbackDump = std::move(callbackDump);
+         m_messages.set_callback(std::move(callbackDump));
       }
    }
 }
@@ -783,13 +805,13 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(bool bClear)
          callback_type callbackDump;
          {
             std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
-            callbackDump = m_messages.m_callbackDump;
+            callbackDump = m_messages.callback();
          }
          return dump(std::move(callbackDump), bClear);
       }
       else
       {
-         return dump(m_messages.m_callbackDump, bClear);
+         return dump(m_messages.callback(), bClear);
       }
    }
    else return 0;
@@ -815,10 +837,10 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(callback_typ
    {
       if( static_cast<bool>(callbackDump) == false ) return 0;
 
-      struct dump_guard_s
+      struct guard
       {
          bool& m_bDumping;
-         ~dump_guard_s() noexcept { m_bDumping = false; }
+         ~guard() noexcept { m_bDumping = false; }
       };
 
       container_type vectorMessage;
@@ -829,12 +851,12 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(callback_typ
          if( m_dumpdata.m_bDumping == true ) return 0;
 
          m_dumpdata.m_bDumping = true;
-         dump_guard_s guardDumping{m_dumpdata.m_bDumping};
+         guard guardDumping{m_dumpdata.m_bDumping};
 
          {
             std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
-            if( bClear == true ) vectorMessage.swap(m_messages.m_vectorMessage);
-            else vectorMessage = m_messages.m_vectorMessage;
+            if( bClear == true ) m_messages.swap(vectorMessage);
+            else m_messages.snapshot(vectorMessage);
          }
 
          for( const gd::argument::arguments& argumentsMessage : vectorMessage )
@@ -849,10 +871,10 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(callback_typ
          if( m_dumpdata.m_bDumping == true ) return 0;
 
          m_dumpdata.m_bDumping = true;
-         dump_guard_s guardDumping{m_dumpdata.m_bDumping};
+         guard guardDumping{m_dumpdata.m_bDumping};
 
-         if( bClear == true ) vectorMessage.swap(m_messages.m_vectorMessage);
-         else vectorMessage = m_messages.m_vectorMessage;
+         if( bClear == true ) m_messages.swap(vectorMessage);
+         else m_messages.snapshot(vectorMessage);
 
          for( const gd::argument::arguments& argumentsMessage : vectorMessage )
          {
@@ -865,6 +887,7 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(callback_typ
    else { return 0; }
 }
 
+/// @brief Remove all retained messages. ------------------------------------- clear
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 void basic_logger<eMinimumSeverity, bEnabled, bThread>::clear()
 {
@@ -873,15 +896,16 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::clear()
       if constexpr( bThread == true )
       {
          std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
-         m_messages.m_vectorMessage.clear();
+         m_messages.clear();
       }
       else
       {
-         m_messages.m_vectorMessage.clear();
+         m_messages.clear();
       }
    }
 }
 
+/// @brief Return the number of retained messages. ---------------------------- size
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::size() const
 {
@@ -900,6 +924,7 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::size() const
    else return 0;
 }
 
+/// @brief Test whether no messages are retained. ----------------------------- empty
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 bool basic_logger<eMinimumSeverity, bEnabled, bThread>::empty() const
 {
@@ -944,14 +969,14 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::add_message(const gd::ar
          bool bDumpNow = false;
          {
             std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
-            m_messages.get_messages().emplace_back(argumentsMessage);
+            m_messages.append(argumentsMessage);
             bDumpNow = (m_messages.interval() != 0 && m_messages.size() >= m_messages.interval());
          }
          if( bDumpNow == true ) dump();
       }
       else
       {
-         m_messages.get_messages().emplace_back(argumentsMessage);
+         m_messages.append(argumentsMessage);
          if( m_messages.interval() != 0 && m_messages.size() >= m_messages.interval() ) dump();
       }
    }
