@@ -14,6 +14,24 @@
  * });
  * loggerBasic.log<gd::log::severity::warning>() << "request" << 42;
  * loggerBasic.dump();
+ *
+ * loggerBasic[gd::log::severity::error]
+ *    .field("action", std::string{"write"}) << "failed";
+ * @endcode
+ *
+ * Thread-safe mode is selected at compile time with the third template argument:
+ *
+ * @code
+ * gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
+ * loggerThreadSafe.set_dump_interval(100);
+ * loggerThreadSafe.log<gd::log::severity::error>() << "concurrent";
+ * @endcode
+ *
+ * The second template argument removes all logger storage and message processing:
+ *
+ * @code
+ * gd::log::basic_logger<gd::log::severity::fatal, false> loggerDisabled;
+ * loggerDisabled.log<gd::log::severity::fatal>() << "disabled";
  * @endcode
  */
 
@@ -132,6 +150,8 @@ struct messages<true>
    callback_type callback() const { return m_callbackDump; }
    /// Return the configured automatic dump interval, or zero when automatic dumping is disabled.
    std::size_t interval() const { return m_uDumpInterval; }
+   /// Set the configured automatic dump interval.
+   void set_interval(std::size_t uMessageCount) { m_uDumpInterval = uMessageCount; }
    /// Return the number of retained messages.
    std::size_t size() const { return m_vectorMessage.size(); }
 
@@ -227,7 +247,10 @@ public:
     * @param logger_ logger receiving the completed message
     */
    explicit message(LOGGER& logger_);
-   /// Store an active message unless it was cancelled or disabled.
+   /**
+    * @brief Store an active message unless it was cancelled or disabled.
+    * @details Callback exceptions are caught so destruction remains exception-safe.
+    */
    ~message();
 
    message(const message&) = delete;
@@ -252,16 +275,27 @@ public:
    template<typename VALUE> requires internal::basic_field_value<VALUE>
    message& field(std::string_view stringName, VALUE&& value_);
 
-   /// Append one value using stream-style builder syntax.
+   /**
+    * @brief Append one value using stream-style builder syntax.
+    * @tparam VALUE type accepted by gd::argument::arguments
+    * @param value_ value to append
+    * @return reference to this builder
+    */
    template<typename VALUE> requires internal::basic_value<VALUE>
    message& operator<<(VALUE&& value_);
 
-   /// Store the message immediately instead of waiting for destruction.
+   /**
+    * @brief Store the message immediately instead of waiting for destruction.
+    */
    void commit();
-   /// Discard this message when the builder is destroyed.
+
+   /**
+    * @brief Discard this message when the builder is destroyed.
+    */
    void cancel() noexcept;
 
 private:
+   /// @brief Whether logging is enabled for this message severity.
    static constexpr bool enabled_s = LOGGER::template is_enabled_s<eMessageSeverity>();
 
    LOGGER* m_plogger;                            ///< logger receiving the completed message
@@ -305,32 +339,51 @@ public:
    static constexpr severity minimum_severity_s = eMinimumSeverity;           ///< compile-time severity threshold
    static constexpr std::string_view severity_key_s = "severity";            ///< first argument in every stored message
 
-   /// Construct an empty logger.
+   /**
+    * @brief Construct an empty logger.
+    */
    basic_logger();
-   /// Destroy the logger and its retained messages.
+
+   /**
+    * @brief Destroy the logger and deliver retained messages through the configured callback.
+    * @details Callback exceptions are caught so destruction remains exception-safe.
+    */
    ~basic_logger();
 
-   /// Return whether a message severity is included in this logger type.
+   /**
+    * @brief Return whether a message severity is accepted by this logger type.
+    * @tparam eMessageSeverity severity to test
+    * @return true when logging is enabled and severity meets the compile-time threshold
+    */
    template<severity eMessageSeverity>
    static constexpr bool is_enabled_s();
 
-   /// Begin a single-expression message builder.
+   /**
+    * @brief Begin a compile-time severity message builder.
+    * @tparam eMessageSeverity severity assigned to the message
+    * @return builder that retains or discards values as the expression completes
+    */
    template<severity eMessageSeverity>
    message<basic_logger, eMessageSeverity> log();
 
    /**
     * @brief Begin a message using a runtime severity value.
     * @param eSeverity severity assigned to the completed message
+    * @return runtime-severity message builder
     */
    basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> operator[](severity eSeverity);
 
    /**
     * @brief Begin a message using a mapped severity name.
     * @param stringSeverity name resolved by severity_mapper
+    * @return runtime-severity message builder
     */
    basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> operator[](std::string_view stringSeverity);
 
-   /// Set the callback used by dump operations.
+   /**
+    * @brief Set the callback used by dump operations.
+    * @param callbackDump_ callback receiving each retained message; an empty callback disables dumping
+    */
    void set_callback(callback_type callbackDump_);
 
    /**
@@ -339,10 +392,17 @@ public:
     */
    void set_dump_interval(std::size_t uMessageCount);
 
-   /// Return the configured automatic dump interval, or zero when automatic dumping is disabled.
+   /**
+    * @brief Return the configured automatic dump interval.
+    * @return retained-message threshold, or zero when automatic dumping is disabled
+    */
    std::size_t get_dump_interval() const;
 
-   /// Dump retained messages through the configured callback and optionally clear them.
+   /**
+    * @brief Dump retained messages through the configured callback.
+    * @param bClear true removes delivered messages after callback delivery
+    * @return number of messages delivered
+    */
    std::size_t dump(bool bClear = true);
 
    /**
@@ -353,11 +413,21 @@ public:
     */
    std::size_t dump(callback_type callbackDump_, bool bClear = true);
 
-   /// Remove all retained messages.
+   /**
+    * @brief Remove all retained messages.
+    */
    void clear();
-   /// Return the number of retained messages.
+
+   /**
+    * @brief Return the number of retained messages.
+    * @return current retained-message count
+    */
    std::size_t size() const;
-   /// Return true if no messages are retained.
+
+   /**
+    * @brief Test whether no messages are retained.
+    * @return true when the retained-message container is empty
+    */
    bool empty() const;
 
    /**
@@ -443,7 +513,10 @@ public:
       }
    }
 
-   /// Store an active message unless it was cancelled or disabled.
+   /**
+    * @brief Store an active message unless it was cancelled or disabled.
+    * @details Callback exceptions are caught so destruction remains exception-safe.
+    */
    ~basic_logger_message()
    {
       try { commit(); }
@@ -479,12 +552,7 @@ public:
       return *this;
    }
 
-   /**
-    * @brief Append a named typed value to the message.
-    * @param stringName name exposed to the dump callback
-    * @param value_ value supported by gd::argument::arguments
-    * @return reference to this builder
-    */
+   /// @brief Append a named typed value to the message.
    template<typename VALUE> requires internal::basic_field_value<VALUE>
    basic_logger_message& field(std::string_view stringName, VALUE&& value_)
    {
@@ -492,15 +560,20 @@ public:
       return *this;
    }
 
-   /// Append one value using stream-style builder syntax.
+   /// @brief Append one value using stream-style builder syntax.
    template<typename VALUE> requires internal::basic_value<VALUE>
    basic_logger_message& operator<<(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
 
-   /// Append a value using assignment-style builder syntax.
+   /// @brief Append one value using assignment-style builder syntax.
    template<typename VALUE> requires internal::basic_value<VALUE>
    basic_logger_message& operator=(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
 
-   /// Store the message immediately instead of waiting for destruction.
+
+   /// @brief Append one value using assignment-style builder syntax.
+   template<typename VALUE> requires internal::basic_value<VALUE>
+   basic_logger_message& operator=(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
+
+   /// @brief Store the message immediately instead of waiting for destruction.
    void commit()
    {
       if( m_bActive == false ) return;
@@ -508,7 +581,16 @@ public:
       if constexpr( LOGGER::enabled_s == true ) m_plogger->add_message(m_argumentsMessage);
    }
 
-   /// Discard this message when the builder is destroyed.
+   /**
+    * @brief Discard this message when the builder is destroyed.
+    *
+    * @code
+    * gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
+    * loggerBasic[gd::log::severity::warning]
+    *    << "discarded"
+    *    .cancel();
+    * @endcode
+    */
    void cancel() noexcept { m_bActive = false; }
 
 private:
@@ -602,6 +684,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::~basic_logger()
    catch( ... ) {}
 }
 
+/// @brief Return whether a message severity is accepted by this logger type. -- is_enabled_s
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 template<severity eMessageSeverity>
 constexpr bool basic_logger<eMinimumSeverity, bEnabled, bThread>::is_enabled_s()
@@ -610,6 +693,7 @@ constexpr bool basic_logger<eMinimumSeverity, bEnabled, bThread>::is_enabled_s()
    return static_cast<unsigned>(eMessageSeverity) >= static_cast<unsigned>(eMinimumSeverity);
 }
 
+/// @brief Begin a compile-time severity message builder. --------------------- log
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 template<severity eMessageSeverity>
 message<basic_logger<eMinimumSeverity, bEnabled, bThread>, eMessageSeverity>
@@ -618,6 +702,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::log()
    return message<basic_logger, eMessageSeverity>(*this);
 }
 
+/// @brief Begin a message using a runtime severity value. ------------------- operator[]
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](severity eSeverity)
@@ -625,6 +710,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](severity eSeverity
    return basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>(*this, eSeverity);
 }
 
+/// @brief Begin a message using a mapped severity name. --------------------- operator[]
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](std::string_view stringSeverity)
@@ -632,6 +718,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](std::string_view s
    return operator[](severity_mapper<basic_logger<eMinimumSeverity, bEnabled, bThread>>::map(stringSeverity));
 }
 
+/// @brief Set the callback used by dump operations. ------------------------- set_callback
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_callback(callback_type callbackDump)
 {
@@ -649,6 +736,7 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_callback(callback_ty
    }
 }
 
+/// @brief Set automatic dumping by retained message count. ------------------- set_dump_interval
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_dump_interval(std::size_t uMessageCount)
 {
@@ -657,15 +745,13 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::set_dump_interval(std::s
       if constexpr( bThread == true )
       {
          std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
-         m_messages.m_uDumpInterval = uMessageCount;
+         m_messages.set_interval(uMessageCount);
       }
-      else
-      {
-         m_messages.m_uDumpInterval = uMessageCount;
-      }
+      else { m_messages.set_interval(uMessageCount);  }
    }
 }
 
+/// @brief Return the configured automatic dump interval. --------------------- get_dump_interval
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::get_dump_interval() const
 {
@@ -684,6 +770,14 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::get_dump_interval
    else return 0;
 }
 
+/** --------------------------------------------------------------------------- dump
+ * @brief Dumps the logger's buffered messages using the configured callback. 
+ * @tparam eMinimumSeverity The minimum severity level for messages accepted by the logger.
+ * @tparam bEnabled Whether logging is enabled.
+ * @tparam bThread Whether logging operations use thread synchronization.
+ * @param bClear Whether to clear the buffered messages after dumping.
+ * @return The number of messages dumped, or zero when logging is disabled.
+ */
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(bool bClear)
 {
@@ -868,6 +962,23 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::add_message(const gd::ar
    }
 }
 
+/** --------------------------------------------------------------------------- log_if_enabled_g
+ * @brief Invoke a builder only when its compile-time configuration accepts the severity.
+ * @tparam eMessageSeverity The severity of the message to log.
+ * @tparam eMinimumSeverity The minimum severity level for messages accepted by the logger.
+ * @tparam bEnabled Whether logging is enabled.
+ * @tparam bThread Whether logging operations use thread synchronization.
+ * @tparam FUNCTION The type of the function or callable object to invoke.
+ * @param logger_ The logger instance.
+ * @param functionLog The function or callable object to invoke if logging is enabled for the message severity.
+ *
+ * @code
+ * gd::log::basic_logger<gd::log::severity::debug> loggerBasic;
+ * gd::log::log_if_enabled_g<gd::log::severity::debug>(loggerBasic, [](auto&& message_) {
+ *    message_.field("action", std::string{"prepare"}) << "debug message";
+ * });
+ * @endcode
+ */
 template<severity eMessageSeverity, severity eMinimumSeverity, bool bEnabled, bool bThread, typename FUNCTION>
 void log_if_enabled_g(basic_logger<eMinimumSeverity, bEnabled, bThread>& logger_, FUNCTION&& functionLog)
 {
