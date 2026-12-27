@@ -1,4 +1,3 @@
-
 #include "gd/gd_arguments.h"
 #include "gd/gd_arguments_shared.h"
 
@@ -136,4 +135,84 @@ TEST_CASE("[log] basic logger can be fully disabled", "[log]")
    REQUIRE( loggerDisabled.size() == 0 );
    REQUIRE( loggerDisabled.empty() );
    REQUIRE( loggerDisabled.dump() == 0 );
+}
+
+TEST_CASE("[log] runtime severity enum assignment", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::debug> loggerBasic;
+
+   loggerBasic[gd::log::severity::warning] = "something";
+
+   REQUIRE(loggerBasic.size() == 1);
+   REQUIRE(loggerBasic.messages()[0]["severity"].as_uint() == static_cast<unsigned>(gd::log::severity::warning));
+}
+
+TEST_CASE("[log] runtime severity enum stream", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
+
+   loggerBasic[gd::log::severity::warning] << "warning message" << 10;
+
+   REQUIRE(loggerBasic.size() == 1);
+   REQUIRE(loggerBasic.messages()[0]["severity"].as_uint() == static_cast<unsigned>(gd::log::severity::warning));
+}
+
+TEST_CASE("[log] runtime severity string stream", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::debug> loggerBasic;
+
+   loggerBasic.set_callback([](const gd::argument::arguments& argumentsMessage)
+   {
+      std::cout << argumentsMessage.print() << '\n';
+   });
+
+   loggerBasic["WARNING"] << "warning message" << 10;
+
+   REQUIRE(loggerBasic.size() == 1);
+   REQUIRE(loggerBasic.messages()[0]["severity"].as_uint() == static_cast<unsigned>(gd::log::severity::warning));
+   REQUIRE(loggerBasic.dump() == 1);
+}
+
+TEST_CASE("[log] runtime severity threshold", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::warning> loggerBasic;
+
+   loggerBasic["DEBUG"] << "not retained";
+   loggerBasic["WARNING"] << "retained";
+   loggerBasic["WARNING"] << 55;
+
+   REQUIRE(loggerBasic.size() == 2);
+}
+
+TEST_CASE("[log] runtime severity primitive values print", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
+
+   loggerBasic.set_callback([](const gd::argument::arguments& argumentsMessage)
+   {
+      std::cout << argumentsMessage.print() << '\n';
+   });
+
+   loggerBasic[gd::log::severity::warning]
+      .field("name", std::string{"primitive-types"})
+      << true
+      << false
+      << static_cast<char>('A')
+      << static_cast<signed char>(-12)
+      << static_cast<unsigned char>(250)
+      << static_cast<short>(-1234)
+      << static_cast<unsigned short>(54321)
+      << static_cast<int>(-123456)
+      << static_cast<unsigned>(123456)
+      << static_cast<long>(-987654321)
+      << static_cast<long long>(-9876543210LL)
+      << static_cast<unsigned long long>(9876543210ULL)
+      << 1.25f
+      << 123.456
+      << std::string{"string-value"};
+
+   REQUIRE(loggerBasic.size() == 1);
+   REQUIRE(loggerBasic.messages()[0]["severity"].as_uint() ==
+      static_cast<unsigned>(gd::log::severity::warning));
+   REQUIRE(loggerBasic.dump() == 1);
 }
