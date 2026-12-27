@@ -2402,7 +2402,7 @@ bool arguments::reserve(unsigned int uCount)
       unsigned char* pBuffer = new unsigned char[uCount];
 
       if( m_uLength > 0 ) memcpy(pBuffer, m_pBuffer, m_uLength);
-      if( is_owner() ) delete m_pBuffer;
+      if( is_owner() ) delete[] m_pBuffer;
 
       set_owner( true );
       m_pBuffer = pBuffer;
@@ -2489,7 +2489,7 @@ void arguments::remove_all(const std::string_view& stringName)
 arguments::pointer arguments::_reserve_no_copy(unsigned int uCount)
 {
    unsigned char* pBuffer = new unsigned char[uCount];
-   if( is_owner() == true ) delete m_pBuffer;
+   if( is_owner() == true ) delete[] m_pBuffer;
 
    m_uLength = 0;
    set_owner( true );
@@ -2583,7 +2583,7 @@ void arguments::shrink_to_fit()
       unsigned char* pBuffer = new unsigned char[m_uLength];                   // new buffer
       memcpy(pBuffer, m_pBuffer, m_uLength);                                   // copy data
 
-      if( is_owner() ) delete m_pBuffer;                                       // clear old buffer
+      if( is_owner() ) delete[] m_pBuffer;                                       // clear old buffer
 
       set_owner( true );
       m_pBuffer = pBuffer;
