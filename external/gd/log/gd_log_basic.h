@@ -196,6 +196,13 @@ struct message_data<true>
       return m_argumentsMessage;
    }
 
+   /// Append a named variant value to the inline argument buffer.
+   gd::argument::arguments_local<256>& append_argument(std::string_view stringName, const gd::variant_view& variantValue)
+   {
+      m_argumentsMessage.append_argument(stringName, variantValue);
+      return m_argumentsMessage;
+   }
+
    /// Return the completed inline argument buffer.
    const gd::argument::arguments_local<256>& arguments() const { return m_argumentsMessage; }
 
@@ -327,6 +334,10 @@ public:
    template<typename VALUE> requires internal::basic_value<VALUE>
    message& operator=(VALUE&& value_);
 
+   /// @brief Append one value using addition-assignment syntax.
+   template<typename VALUE> requires internal::basic_value<VALUE>
+   message& operator+=(VALUE&& value_);
+
    /**
     * @brief Append name-value pairs to the message.
     * @tparam NAME field name type convertible to std::string_view
@@ -338,6 +349,16 @@ public:
       && internal::basic_field_value<VALUE>
       && (sizeof...(REST) % 2 == 0)
    message& fields(NAME&& stringName, VALUE&& value_, REST&&... rest_);
+
+   /**
+    * @brief Append name-value pairs using pair syntax.
+    * @param pairField first name-value pair
+    * @param restPairFields remaining name-value pairs
+    * @return reference to this builder
+    */
+   message& fields(std::pair<std::string_view, gd::variant_view> pairField);
+   message& fields(std::pair<std::string_view, gd::variant_view> pairField,
+      std::pair<std::string_view, gd::variant_view> restPairField);
 
    /**
     * @brief Store the message immediately instead of waiting for destruction.
@@ -511,6 +532,13 @@ public:
     */
    const container_type& messages() const;
 
+   /**
+    * @brief Send a standalone arguments message with an explicit severity.
+    * @param eSeverity severity assigned to the completed message
+    * @param argumentsMessage completed message values
+    */
+   void send(severity eSeverity, const gd::argument::arguments& argumentsMessage);
+
 private:
    /**
     * @brief Copy a completed inline message into the heap-owned message container.
@@ -665,9 +693,31 @@ public:
       return *this;
    }
 
+   /// @brief Append name-value pairs using pair syntax.
+   basic_logger_message& fields(std::pair<std::string_view, gd::variant_view> pairField)
+   {
+      if( m_bActive == true ) m_argumentsMessage.append_argument(pairField.first, pairField.second);
+      return *this;
+   }
+
+   basic_logger_message& fields(std::pair<std::string_view, gd::variant_view> pairField,
+      std::pair<std::string_view, gd::variant_view> restPairField)
+   {
+      if( m_bActive == true )
+      {
+         m_argumentsMessage.append_argument(pairField.first, pairField.second);
+         m_argumentsMessage.append_argument(restPairField.first, restPairField.second);
+      }
+      return *this;
+   }
+
    /// @brief Append one value using assignment-style builder syntax.
    template<typename VALUE> requires internal::basic_value<VALUE>
    basic_logger_message& operator=(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
+
+   /// @brief Append one value using addition-assignment syntax.
+   template<typename VALUE> requires internal::basic_value<VALUE>
+   basic_logger_message& operator+=(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
 
    /// @brief Store the message immediately instead of waiting for destruction.
    void commit()
@@ -770,6 +820,13 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator=(
 }
 
 template<typename LOGGER, severity eMessageSeverity>
+template<typename VALUE> requires internal::basic_value<VALUE>
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator+=(VALUE&& value_)
+{
+   return append(std::forward<VALUE>(value_));
+}
+
+template<typename LOGGER, severity eMessageSeverity>
 template<typename NAME, typename VALUE, typename... REST>
 requires std::convertible_to<NAME, std::string_view>
    && internal::basic_field_value<VALUE>
@@ -778,6 +835,27 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(NAM
 {
    field(std::forward<NAME>(stringName), std::forward<VALUE>(value_));
    if constexpr( sizeof...(REST) > 0 ) fields(std::forward<REST>(rest_)...);
+   return *this;
+}
+
+template<typename LOGGER, severity eMessageSeverity>
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(
+   std::pair<std::string_view, gd::variant_view> pairField)
+{
+   if constexpr( enabled_s == true ) m_messagedata.append_argument(pairField.first, pairField.second);
+   return *this;
+}
+
+template<typename LOGGER, severity eMessageSeverity>
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(
+   std::pair<std::string_view, gd::variant_view> pairField,
+   std::pair<std::string_view, gd::variant_view> restPairField)
+{
+   if constexpr( enabled_s == true )
+   {
+      m_messagedata.append_argument(pairField.first, pairField.second);
+      m_messagedata.append_argument(restPairField.first, restPairField.second);
+   }
    return *this;
 }
 
@@ -1120,6 +1198,22 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::messages() const
  * @tparam bEnabled compile-time logging switch
  * @param argumentsMessage completed message to retain
  */
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::send(severity eSeverity,
+   const gd::argument::arguments& argumentsMessage)
+{
+   if constexpr( bEnabled == true )
+   {
+      if( static_cast<unsigned>(eSeverity) >= static_cast<unsigned>(eMinimumSeverity) )
+      {
+         gd::argument::arguments argumentsSent;
+         argumentsSent.append(severity_key_s, static_cast<unsigned>(eSeverity));
+         argumentsSent.append(argumentsMessage);
+         add_message(argumentsSent);
+      }
+   }
+}
+
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 void basic_logger<eMinimumSeverity, bEnabled, bThread>::add_message(const gd::argument::arguments& argumentsMessage)
 {
