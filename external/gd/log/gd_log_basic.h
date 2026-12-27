@@ -15,8 +15,7 @@
  * loggerBasic.log<gd::log::severity::warning>() << "request" << 42;
  * loggerBasic.dump();
  *
- * loggerBasic[gd::log::severity::error]
- *    .field("action", std::string{"write"}) << "failed";
+ * loggerBasic.error().field("action", std::string{"write"}) << "failed";
  * @endcode
  *
  * Thread-safe mode is selected at compile time with the third template argument:
@@ -297,6 +296,16 @@ public:
    message& field(std::string_view stringName, VALUE&& value_);
 
    /**
+    * @brief Append a named typed value using call-style builder syntax.
+    * @tparam VALUE type accepted by gd::argument::arguments
+    * @param stringName name exposed to the dump callback
+    * @param value_ value to append
+    * @return reference to this builder
+    */
+   template<typename VALUE> requires internal::basic_field_value<VALUE>
+   message& operator()(std::string_view stringName, VALUE&& value_);
+
+   /**
     * @brief Append one value using stream-style builder syntax.
     * @tparam VALUE type accepted by gd::argument::arguments
     * @param value_ value to append
@@ -304,6 +313,31 @@ public:
     */
    template<typename VALUE> requires internal::basic_value<VALUE>
    message& operator<<(VALUE&& value_);
+
+   /**
+    * @brief Append one value using comma-separated builder syntax.
+    * @tparam VALUE type accepted by gd::argument::arguments
+    * @param value_ value to append
+    * @return reference to this builder
+    */
+   template<typename VALUE> requires internal::basic_value<VALUE>
+   message& operator,(VALUE&& value_);
+
+   /// @brief Append one value using assignment-style builder syntax.
+   template<typename VALUE> requires internal::basic_value<VALUE>
+   message& operator=(VALUE&& value_);
+
+   /**
+    * @brief Append name-value pairs to the message.
+    * @tparam NAME field name type convertible to std::string_view
+    * @tparam VALUE field value type accepted by gd::argument::arguments
+    * @tparam REST remaining name-value pairs
+    */
+   template<typename NAME, typename VALUE, typename... REST>
+   requires std::convertible_to<NAME, std::string_view>
+      && internal::basic_field_value<VALUE>
+      && (sizeof...(REST) % 2 == 0)
+   message& fields(NAME&& stringName, VALUE&& value_, REST&&... rest_);
 
    /**
     * @brief Store the message immediately instead of waiting for destruction.
@@ -400,6 +434,24 @@ public:
     * @return runtime-severity message builder
     */
    basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> operator[](std::string_view stringSeverity);
+
+   /** @brief Begin a verbose-severity message builder. */
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> verbose();
+
+   /** @brief Begin a debug-severity message builder. */
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> debug();
+
+   /** @brief Begin an information-severity message builder. */
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> information();
+
+   /** @brief Begin a warning-severity message builder. */
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> warning();
+
+   /** @brief Begin an error-severity message builder. */
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> error();
+
+   /** @brief Begin a fatal-severity message builder. */
+   basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>> fatal();
 
    /**
     * @brief Set the callback used by dump operations.
@@ -581,9 +633,37 @@ public:
       return *this;
    }
 
+   /// @brief Append a named typed value using call-style builder syntax.
+   template<typename VALUE> requires internal::basic_field_value<VALUE>
+   basic_logger_message& operator()(std::string_view stringName, VALUE&& value_)
+   {
+      return field(stringName, std::forward<VALUE>(value_));
+   }
+
    /// @brief Append one value using stream-style builder syntax.
    template<typename VALUE> requires internal::basic_value<VALUE>
    basic_logger_message& operator<<(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
+
+   /// @brief Append one value using comma-separated builder syntax.
+   template<typename VALUE> requires internal::basic_value<VALUE>
+   basic_logger_message& operator,(VALUE&& value_) { return append(std::forward<VALUE>(value_)); }
+
+   /**
+    * @brief Append name-value pairs to the message.
+    * @tparam NAME field name type convertible to std::string_view
+    * @tparam VALUE field value type accepted by gd::argument::arguments
+    * @tparam REST remaining name-value pairs
+    */
+   template<typename NAME, typename VALUE, typename... REST>
+   requires std::convertible_to<NAME, std::string_view>
+      && internal::basic_field_value<VALUE>
+      && (sizeof...(REST) % 2 == 0)
+   basic_logger_message& fields(NAME&& stringName, VALUE&& value_, REST&&... rest_)
+   {
+      field(std::forward<NAME>(stringName), std::forward<VALUE>(value_));
+      if constexpr( sizeof...(REST) > 0 ) fields(std::forward<REST>(rest_)...);
+      return *this;
+   }
 
    /// @brief Append one value using assignment-style builder syntax.
    template<typename VALUE> requires internal::basic_value<VALUE>
@@ -669,8 +749,41 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::field(std:
 }
 
 template<typename LOGGER, severity eMessageSeverity>
+template<typename VALUE> requires internal::basic_field_value<VALUE>
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator()(std::string_view stringName, VALUE&& value_)
+{
+   return field(stringName, std::forward<VALUE>(value_));
+}
+
+template<typename LOGGER, severity eMessageSeverity>
 template<typename VALUE> requires internal::basic_value<VALUE>
 message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator<<(VALUE&& value_)
+{
+   return append(std::forward<VALUE>(value_));
+}
+
+template<typename LOGGER, severity eMessageSeverity>
+template<typename VALUE> requires internal::basic_value<VALUE>
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator=(VALUE&& value_)
+{
+   return append(std::forward<VALUE>(value_));
+}
+
+template<typename LOGGER, severity eMessageSeverity>
+template<typename NAME, typename VALUE, typename... REST>
+requires std::convertible_to<NAME, std::string_view>
+   && internal::basic_field_value<VALUE>
+   && (sizeof...(REST) % 2 == 0)
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(NAME&& stringName, VALUE&& value_, REST&&... rest_)
+{
+   field(std::forward<NAME>(stringName), std::forward<VALUE>(value_));
+   if constexpr( sizeof...(REST) > 0 ) fields(std::forward<REST>(rest_)...);
+   return *this;
+}
+
+template<typename LOGGER, severity eMessageSeverity>
+template<typename VALUE> requires internal::basic_value<VALUE>
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator,(VALUE&& value_)
 {
    return append(std::forward<VALUE>(value_));
 }
@@ -733,6 +846,54 @@ basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](std::string_view stringSeverity)
 {
    return operator[](severity_mapper<basic_logger<eMinimumSeverity, bEnabled, bThread>>::map(stringSeverity));
+}
+
+/// @brief Begin a verbose-severity message builder.
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::verbose()
+{
+   return operator[](severity::verbose);
+}
+
+/// @brief Begin a debug-severity message builder.
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::debug()
+{
+   return operator[](severity::debug);
+}
+
+/// @brief Begin an information-severity message builder.
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::information()
+{
+   return operator[](severity::information);
+}
+
+/// @brief Begin a warning-severity message builder.
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::warning()
+{
+   return operator[](severity::warning);
+}
+
+/// @brief Begin an error-severity message builder.
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::error()
+{
+   return operator[](severity::error);
+}
+
+/// @brief Begin a fatal-severity message builder.
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
+basic_logger<eMinimumSeverity, bEnabled, bThread>::fatal()
+{
+   return operator[](severity::fatal);
 }
 
 /// @brief Set the callback used by dump operations. ------------------------- set_callback

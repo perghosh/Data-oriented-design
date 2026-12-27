@@ -241,6 +241,39 @@ TEST_CASE("[log] runtime severity enum stream", "[log]")
    REQUIRE(loggerBasic.messages()[0]["severity"].as_uint() == static_cast<unsigned>(gd::log::severity::warning));
 }
 
+TEST_CASE("[log] severity convenience methods", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
+
+   loggerBasic.verbose() << "verbose message";
+   loggerBasic.debug() << "debug message";
+   loggerBasic.information() << "information message";
+   loggerBasic.warning().field("action", "write") << "retry";
+   loggerBasic.error()("action", "write") << "failed", 42, "retry";
+   loggerBasic.error().fields("action", "write", "retry", 3) << "failed";
+   loggerBasic.fatal() << "fatal message";
+
+   REQUIRE(loggerBasic.size() == 7);
+   REQUIRE(loggerBasic.messages()[3]["action"].as_string() == "write");
+   REQUIRE(loggerBasic.messages()[4]["action"].as_string() == "write");
+   REQUIRE(loggerBasic.messages()[4]["severity"].as_uint() == static_cast<unsigned>(gd::log::severity::error));
+   REQUIRE(loggerBasic.messages()[5]["action"].as_string() == "write");
+   REQUIRE(loggerBasic.messages()[5]["retry"].as_uint() == 3);
+}
+
+TEST_CASE("[log] compile-time severity comma stream", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
+
+   loggerBasic.log<gd::log::severity::error>()("action", "write") << "failed", 42, "retry";
+   loggerBasic.log<gd::log::severity::error>().fields("action", "write", "retry", 3) << "failed";
+
+   REQUIRE(loggerBasic.size() == 2);
+   REQUIRE(loggerBasic.messages()[0]["severity"].as_uint() == static_cast<unsigned>(gd::log::severity::error));
+   REQUIRE(loggerBasic.messages()[1]["action"].as_string() == "write");
+   REQUIRE(loggerBasic.messages()[1]["retry"].as_uint() == 3);
+}
+
 TEST_CASE("[log] runtime severity string stream", "[log]")
 {
    gd::log::basic_logger<gd::log::severity::debug> loggerBasic;
