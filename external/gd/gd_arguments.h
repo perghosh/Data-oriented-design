@@ -1117,8 +1117,12 @@ public:
    arguments& append(uint16_t v) { return append(eTypeNumberUInt16, (const_pointer)&v, sizeof(uint16_t)); }
    arguments& append(int32_t v) { return append(eTypeNumberInt32, (const_pointer)&v, sizeof(int32_t)); }
    arguments& append(uint32_t v) { return append(eTypeNumberUInt32, (const_pointer)&v, sizeof(uint32_t)); }
-   arguments& append(long v) { return sizeof(long) == sizeof(int32_t) ? append(static_cast<int32_t>(v)) : append(static_cast<int64_t>(v)); }
-   arguments& append(unsigned long v) { return sizeof(unsigned long) == sizeof(uint32_t) ? append(static_cast<uint32_t>(v)) : append(static_cast<uint64_t>(v)); }
+   /// @brief Append a long value, converting to int32_t or int64_t based on size.
+   template<typename VALUE> requires std::is_same_v<std::remove_cv_t<VALUE>, long> && (!std::is_same_v<long, int32_t>) && (!std::is_same_v<long, int64_t>)
+   arguments& append(VALUE v) { return sizeof(long) == sizeof(int32_t) ? append(static_cast<int32_t>(v)) : append(static_cast<int64_t>(v)); }
+   /// @brief Append an unsigned long value, converting to uint32_t or uint64_t based on size.
+   template<typename VALUE> requires std::is_same_v<std::remove_cv_t<VALUE>, unsigned long> && (!std::is_same_v<unsigned long, uint32_t>) && (!std::is_same_v<unsigned long, uint64_t>)
+   arguments& append(VALUE v) { return sizeof(unsigned long) == sizeof(uint32_t) ? append(static_cast<uint32_t>(v)) : append(static_cast<uint64_t>(v)); }
    arguments& append(int64_t v) { return append(eTypeNumberInt64, (const_pointer)&v, sizeof(int64_t)); }
    arguments& append(uint64_t v) { return append(eTypeNumberUInt64, (const_pointer)&v, sizeof(uint64_t)); }
    arguments& append(float v) { return append(eTypeNumberFloat, (const_pointer)&v, sizeof(float)); }
@@ -1148,8 +1152,12 @@ public:
    arguments& append(const std::string_view& stringName, uint16_t v) { return append(stringName, eTypeNumberUInt16, (const_pointer)&v, sizeof(uint16_t)); }
    arguments& append(const std::string_view& stringName, int32_t v) { return append(stringName, eTypeNumberInt32, (const_pointer)&v, sizeof(int32_t)); }
    arguments& append(const std::string_view& stringName, uint32_t v) { return append(stringName, eTypeNumberUInt32, (const_pointer)&v, sizeof(uint32_t)); }
-   arguments& append(const std::string_view& stringName, long v) { return sizeof(long) == sizeof(int32_t) ? append(stringName, static_cast<int32_t>(v)) : append(stringName, static_cast<int64_t>(v)); }
-   arguments& append(const std::string_view& stringName, unsigned long v) { return sizeof(unsigned long) == sizeof(uint32_t) ? append(stringName, static_cast<uint32_t>(v)) : append(stringName, static_cast<uint64_t>(v)); }
+   /// @brief Append a long value, converting to int32_t or int64_t based on size.
+   template<typename VALUE> requires std::is_same_v<std::remove_cv_t<VALUE>, long> && (!std::is_same_v<long, int32_t>) && (!std::is_same_v<long, int64_t>)
+   arguments& append(const std::string_view& stringName, VALUE v) { return sizeof(long) == sizeof(int32_t) ? append(stringName, static_cast<int32_t>(v)) : append(stringName, static_cast<int64_t>(v)); }
+   /// @brief Append an unsigned long value, converting to uint32_t or uint64_t based on size.
+   template<typename VALUE> requires std::is_same_v<std::remove_cv_t<VALUE>, unsigned long> && (!std::is_same_v<unsigned long, uint32_t>) && (!std::is_same_v<unsigned long, uint64_t>)
+   arguments& append(const std::string_view& stringName, VALUE v) { return sizeof(unsigned long) == sizeof(uint32_t) ? append(stringName, static_cast<uint32_t>(v)) : append(stringName, static_cast<uint64_t>(v)); }
    arguments& append(const std::string_view& stringName, int64_t v) { return append(stringName, eTypeNumberInt64, (const_pointer)&v, sizeof(int64_t)); }
    arguments& append(const std::string_view& stringName, uint64_t v) { return append(stringName, eTypeNumberUInt64, (const_pointer)&v, sizeof(uint64_t)); }
    arguments& append(const std::string_view& stringName, float v) { return append(stringName, eTypeNumberFloat, (const_pointer)&v, sizeof(float)); }
