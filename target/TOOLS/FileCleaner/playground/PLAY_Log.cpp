@@ -1,0 +1,139 @@
+
+#include "gd/gd_arguments.h"
+#include "gd/gd_arguments_shared.h"
+
+#include "gd/log/gd_log_basic.h"
+
+#include "catch2/catch_amalgamated.hpp"
+
+#include <iostream>
+#include <string>
+
+TEST_CASE("[log] basic logger fatal accepts fatal only", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::fatal> loggerBasic;
+
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::verbose>() );
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::debug>() );
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::information>() );
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::warning>() );
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::error>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::fatal>() );
+
+   loggerBasic.log<gd::log::severity::verbose>() << "verbose";
+   loggerBasic.log<gd::log::severity::debug>() << "debug";
+   loggerBasic.log<gd::log::severity::information>() << "information";
+   loggerBasic.log<gd::log::severity::warning>() << "warning";
+   loggerBasic.log<gd::log::severity::error>() << "error";
+   loggerBasic.log<gd::log::severity::fatal>() << "fatal";
+
+   REQUIRE( loggerBasic.size() == 1 );
+}
+
+TEST_CASE("[log] basic logger debug accepts debug through fatal", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::debug> loggerBasic;
+
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::verbose>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::debug>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::information>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::warning>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::error>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::fatal>() );
+
+   loggerBasic.log<gd::log::severity::verbose>() << "filtered";
+   loggerBasic.log<gd::log::severity::debug>() << "debug";
+   loggerBasic.log<gd::log::severity::fatal>() << "fatal";
+
+   REQUIRE( loggerBasic.size() == 2 );
+}
+
+TEST_CASE("[log] basic logger severity threshold and fields", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::warning> loggerBasic;
+
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::verbose>() );
+   static_assert( !loggerBasic.is_enabled_s<gd::log::severity::information>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::warning>() );
+   static_assert( loggerBasic.is_enabled_s<gd::log::severity::error>() );
+
+   loggerBasic.log<gd::log::severity::information>() << "filtered";
+   loggerBasic.log<gd::log::severity::warning>().field("name", std::string{"host"}) << 42;
+
+   REQUIRE( loggerBasic.size() == 1 );
+}
+
+TEST_CASE("[log] basic logger heap growth dump and auto dump", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
+
+   unsigned uCallbackCount = 0;
+   loggerBasic.set_callback([&uCallbackCount](const gd::argument::arguments& argumentsMessage)
+   {
+      REQUIRE( argumentsMessage.empty() == false );
+      uCallbackCount++;
+   });
+
+   loggerBasic.log<gd::log::severity::fatal>() << std::string(300, 'x');
+   REQUIRE( loggerBasic.size() == 1 );
+   REQUIRE( loggerBasic.dump() == 1 );
+   REQUIRE( uCallbackCount == 1 );
+   REQUIRE( loggerBasic.empty() );
+
+   loggerBasic.set_dump_interval(1);
+   loggerBasic.log<gd::log::severity::fatal>() << "dump immediately";
+   REQUIRE( uCallbackCount == 2 );
+   REQUIRE( loggerBasic.empty() );
+}
+
+TEST_CASE("[log] basic logger terminal callback manual dump", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::debug> loggerBasic;
+
+   loggerBasic.set_callback([](const gd::argument::arguments& argumentsMessage)
+   {
+      std::cout << "[basic log] " << argumentsMessage.print() << '\n';
+   });
+
+   loggerBasic.log<gd::log::severity::verbose>() << "not printed";
+   loggerBasic.log<gd::log::severity::debug>() << "debug message" << 10;
+   loggerBasic.log<gd::log::severity::warning>().field("action", std::string{"write"}) << "warning message";
+   loggerBasic.log<gd::log::severity::fatal>().field("exitCode", 1) << "fatal message";
+
+   REQUIRE( loggerBasic.size() == 3 );
+   REQUIRE( loggerBasic.dump() == 3 );
+   REQUIRE( loggerBasic.empty() );
+}
+
+TEST_CASE("[log] basic logger terminal callback automatic dump", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::information> loggerBasic;
+
+   loggerBasic.set_callback([](const gd::argument::arguments& argumentsMessage)
+   {
+      std::cout << "[auto dump] " << argumentsMessage.print() << '\n';
+   });
+   loggerBasic.set_dump_interval(1);
+
+   loggerBasic.log<gd::log::severity::debug>() << "filtered";
+   REQUIRE( loggerBasic.empty() );
+
+   loggerBasic.log<gd::log::severity::information>().field("phase", std::string{"start"}) << "information message";
+   REQUIRE( loggerBasic.empty() );
+
+   loggerBasic.log<gd::log::severity::error>() << "error message" << true;
+   REQUIRE( loggerBasic.empty() );
+}
+
+TEST_CASE("[log] basic logger can be fully disabled", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::fatal, false> loggerDisabled;
+
+   static_assert( !loggerDisabled.is_enabled_s<gd::log::severity::fatal>() );
+
+   loggerDisabled.log<gd::log::severity::fatal>() << "disabled";
+
+   REQUIRE( loggerDisabled.size() == 0 );
+   REQUIRE( loggerDisabled.empty() );
+   REQUIRE( loggerDisabled.dump() == 0 );
+}
