@@ -68,6 +68,7 @@ int main(int iArgumentCount, char** ppbszArgument)
       }
 
       papplication_->Exit();
+      papplication_.reset();
    }
    catch( const std::exception& e_ )
    {
