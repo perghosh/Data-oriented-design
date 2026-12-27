@@ -275,7 +275,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
    }
 
    gd::argument::arguments argumentsPrint({ {"pattern-count", (unsigned)uSearchPatternCount} });
-   argumentsPrint.append( options_.get_arguments(), {"max", "max-output-size", "vs", "output", "context", "script", "hyperlink", "hyperlink-ps", "llm"});
+   argumentsPrint.append( options_.get_arguments(), {"max", "max-output-size", "vs", "output", "context", "script", "hyperlink", "hyperlink-ps", "llm", "files-only"} );
    result_ = ListPrintLine_g(pdocument, argumentsPrint ); // print the result table
 
 
@@ -295,7 +295,7 @@ std::pair<bool, std::string> ListMatchAllPatterns_g(const std::vector<std::strin
 {                                                                                                  assert( pdocument != nullptr ); assert( vectorPattern.size() > 0 ); // at least one pattern must be specified
    std::vector<uint64_t> vectorRowDelete; // vector of row numbers to delete
 
-   auto ptableLineList = pdocument->CACHE_Get("file-linelist"); // get the file line list from the cache
+   auto* ptableLineList = pdocument->CACHE_Get("file-linelist"); // get the file line list from the cache
 
    if( iMatchCount == -1 ) iMatchCount = (int)vectorPattern.size();                     // if iMatchCount is -1 then set it to the size of the vectorPattern, so we check all patterns
 
@@ -475,7 +475,31 @@ std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument
       }
 #endif
 
-      if( iContextCount == 0 )
+      // ## check for files only option, if specified then only print the file names and not the lines
+      //    Format is: file (xx matches)
+      if(bFilesOnly == true)
+      {
+         uint64_t uOldFileKey = 0;
+         auto* ptableFileCount = pdocument->CACHE_Get("file-count");
+         for(auto itRow : tableResultLineList)
+         {
+            uint64_t uFileKey = itRow.cell_get_variant_view("file-key").as_uint64();
+            if(uOldFileKey == uFileKey) continue;
+
+            uOldFileKey = uFileKey;
+            auto iRow = ptableFileCount->find("file-key", uFileKey);
+            if(iRow != -1)
+            {
+               auto uCount = ptableFileCount->cell_get_variant_view(iRow, "count").as_uint();
+               if(uCount == 0) continue;                                      // if count is 0, then skip this file
+
+               std::string stringMessage = std::format("{} ({} matches)", itRow.cell_get_variant_view("file").as_string(), uCount);
+               pdocument->MESSAGE_Display(stringMessage);
+            }
+         }
+      }
+      // ## check if context is specified, if so then print the lines with context
+      else if( iContextCount == 0 )
       {
          // ## Just print the "line" column 
          gd::table::dto::table table_(0, { {"rstring", 0, "line"} }, gd::table::tag_prepare{});

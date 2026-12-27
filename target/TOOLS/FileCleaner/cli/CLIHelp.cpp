@@ -37,6 +37,7 @@ Options:
   --word                 Whole words only
   --match-all            Line must match ALL patterns (default: any pattern)
   -llm                   Output adapted for LLM, match lines marked with '>'. Use together with --context
+  -files-only            File and number of matches only
 
 Notes:
   Progress lines ("Find in files: ...") are noise. Exit code -1 is normal, judge by the output.
@@ -71,6 +72,7 @@ Options:
   --ignore "a;b"         Skip folders with these names
   --match-all            Result must match ALL patterns (default: any pattern)
   -llm                   Output adapted for LLM. Use together with --context
+  -files-only            File and number of matches only
 
 Notes:
   Matches can be large. Keep patterns specific and always set --max.
@@ -134,6 +136,7 @@ Flags:
   --match-all         All patterns must match in the same line
   --icase             Ignore case
   --word              Match whole words only
+  --files-only        Print each file and its number of matches
   -llm                Output adapted for LLM
   --vs                Visual Studio output window format (clickable files)
 
@@ -141,7 +144,7 @@ Global:
   --current-directory Folder to run in
 )help";
 
-   constexpr std::string_view stringHelpFindUser_g = R"help(find - Search patterns in files. All file content is searched, so patterns can span lines.
+    constexpr std::string_view stringHelpFindUser_g = R"help(find - Search patterns in files. All file content is searched, so patterns can span lines.
 
 Usage: cleaner find [filter] [options]
 
@@ -164,6 +167,7 @@ Flags:
   -R                  Search all subfolders (depth 16)
   --match-all         All patterns must match
   --quiet             Hide file positions in output
+  --files-only        Print each file and its number of matches
   -llm                Output adapted for LLM
   --vs                Visual Studio output window format (clickable files)
 
@@ -171,7 +175,7 @@ Global:
   --current-directory Folder to run in
 )help";
 
-   constexpr std::string_view stringHelpCountUser_g = R"help(count - Count patterns, lines and segments in selected files.
+    constexpr std::string_view stringHelpCountUser_g = R"help(count - Count patterns, lines and segments in selected files.
 
 Usage: cleaner count [filter] [options]
 

@@ -1656,6 +1656,7 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind( const std::vecto
 {                                                                                                  assert( pargumentsFind != nullptr );
    auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
    auto* ptableFile = CACHE_Get("file");                                      // Retrieve the "file" cache table
+   auto* ptableFileCount = CACHE_Get("file-count", true);                     // Ensure the "file-count" table is in cache
 
    uint64_t uFileIndex = 0; // index for file table
    auto uFileCount = ptableFile->get_row_count(); // get current row count in file-count table
@@ -1769,13 +1770,18 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind( const std::vecto
             tableRow.cell_set(r_, "linelist-key", uKey);               // Set the line list key in the key-value table
          } 
 
-         BUFFER_UpdateKeyValue(arguments_, stringFileBuffer, tableRow, vectorKeyValue);   // Update table from key-value pairs @TAG #kv
-      }
+               BUFFER_UpdateKeyValue(arguments_, stringFileBuffer, tableRow, vectorKeyValue);   // Update table from key-value pairs @TAG #kv
+            }
 
-      if( uMax > 0 && ptableLineList->size() > uMax ) { break; }       // Stop if the maximum number of lines is reached
-   }
+            auto uRow = ptableFileCount->row_add_one();
+            ptableFileCount->cell_set(uRow, "key", uRow + 1);
+            ptableFileCount->cell_set(uRow, "file-key", uKey, gd::table::tag_convert{});
+            ptableFileCount->cell_set(uRow, "count", ptableLineList->size() - uRowOffset, gd::table::tag_convert{});
 
-   MESSAGE_Progress( "", {{"percent", 100}, {"label", "Find in files"}, {"sticky", true} });
+            if( uMax > 0 && ptableLineList->size() > uMax ) { break; }             // Stop if the maximum number of lines is reached
+         }
+
+         MESSAGE_Progress( "", {{"percent", 100}, {"label", "Find in files"}, {"sticky", true} });
 
    return { true, "" };
 }
@@ -1784,6 +1790,7 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind( const std::vecto
 {
    auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
    auto* ptableFile = CACHE_Get("file");                                      // Retrieve the "file" cache table
+   auto* ptableFileCount = CACHE_Get("file-count", true);                     // Ensure the "file-count" table is in cache
 
    auto default_ = gd::argument::shared::arguments();
    gd::argument::shared::arguments& options_ = default_;
@@ -1828,20 +1835,28 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind( const std::vecto
          continue;                                                            // Skip to the next file if there was an error
       }
 
-      if( stringFileBuffer.empty() == true ) continue;                        // Skip empty files
+         if( stringFileBuffer.empty() == true ) continue;                        // Skip empty files
 
-      // ## Find patterns in the file blob
-      result_ = COMMAND_FindPattern_g(stringFileBuffer, vectorRegexPatterns, arguments_, ptableLineList ); // Find lines with patterns in the file blob
-      if( result_.first == false )
-      {
-         ERROR_Add(result_.second); // Add error to the internal error list
-         continue; // Skip to the next file if there was an error
+         // ## Find patterns in the file blob
+         uint64_t uRowOffset = ptableLineList->size();
+         result_ = COMMAND_FindPattern_g(stringFileBuffer, vectorRegexPatterns, arguments_, ptableLineList ); // Find lines with patterns in the file blob
+         if( result_.first == false )
+         {
+            ERROR_Add(result_.second); // Add error to the internal error list
+            continue; // Skip to the next file if there was an error
+         }
+
+         if(uRowOffset == ptableLineList->size()) continue;
+
+         auto uRow = ptableFileCount->row_add_one();
+         ptableFileCount->cell_set(uRow, "key", uRow + 1);
+         ptableFileCount->cell_set(uRow, "file-key", uKey, gd::table::tag_convert{});
+         ptableFileCount->cell_set(uRow, "count", ptableLineList->size() - uRowOffset, gd::table::tag_convert{});
+
+         if( uMax > 0 && ptableLineList->size() > uMax ) { break; }              // Stop if the maximum number of lines is reached
       }
 
-      if( uMax > 0 && ptableLineList->size() > uMax ) { break; }              // Stop if the maximum number of lines is reached
-   }
-
-   MESSAGE_Progress( "", {{"percent", 100}, {"label", "Find in files"}, {"sticky", true} });
+      MESSAGE_Progress( "", {{"percent", 100}, {"label", "Find in files"}, {"sticky", true} });
 
    return { true, "" };
 }
@@ -1880,8 +1895,10 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind(const std::vector
                                                                                                    assert(vectorPattern.empty() == false); // Ensure the pattern list is not empty
                                                                                                    assert(vectorPattern.size() < 64);      // Ensure the pattern list contains fewer than 64 patterns
    using namespace gd::table;
-   auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
    auto* ptableFile = CACHE_Get("file");                                      // Retrieve the "file" cache table
+   auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
+   auto* ptableFileCount = CACHE_Get("file-count", true);                     // Ensure the "file-count" table is in cache
+
 
    auto uFileCount = ptableFile->get_row_count();                             // Total number of files to process
    uint64_t uMax = 500u;                                                      // Default maximum number of hits
@@ -2043,9 +2060,17 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind(const std::vector
                std::lock_guard<std::mutex> lockLineList(mutexLineList);
                ptableLineList->append(ptableLineListLocal.get());             // Append local results to main table
 
-               // Update total line count and check maximum
-               uint64_t uPreviousLines = uAtomicTotalLines.fetch_add(ptableLineListLocal->get_row_count());
-               uint64_t uCurrentLines = uPreviousLines + ptableLineListLocal->get_row_count();
+               auto uRowCount = ptableLineListLocal->get_row_count();
+
+               // ### Add to file-count table for reporting
+               auto uRow = ptableFileCount->row_add_one();
+               ptableFileCount->cell_set(uRow, "key", uRow + 1);
+               ptableFileCount->cell_set(uRow, "file-key", uKey, tag_convert{});
+               ptableFileCount->cell_set(uRow, "count", uRowCount, tag_convert{});
+
+               // ### Update total line count and check if we've exceeded the maximum
+               uint64_t uPreviousLines = uAtomicTotalLines.fetch_add(uRowCount);
+               uint64_t uCurrentLines = uPreviousLines + uRowCount;
 
                if(uMax > 0 && uCurrentLines > uMax) { uAtomicFileIndex.store(uFileCount); } // Signal other threads to stop if max hits reached
             }
@@ -2133,6 +2158,7 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind(const std::vector
    using namespace gd::table;
    auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
    auto* ptableFile = CACHE_Get("file");                                      // Retrieve the "file" cache table
+   auto* ptableFileCount = CACHE_Get("file-count", true);                     // Ensure the "file-count" table is in cache
 
    // Handle arguments similar to the single-threaded version
    auto default_ = gd::argument::shared::arguments();
@@ -2292,13 +2318,18 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternFind(const std::vector
                std::lock_guard<std::mutex> lockLineList(mutexLineList);
                ptableLineList->append(ptableLineListLocal.get());             // Append local results to main table
 
-               // Update total line count and check maximum
-               uint64_t uPreviousLines = uAtomicTotalLines.fetch_add(ptableLineListLocal->get_row_count());
-               uint64_t uCurrentLines = uPreviousLines + ptableLineListLocal->get_row_count();
+               auto uRowCount = ptableLineListLocal->get_row_count();
+               auto uRow = ptableFileCount->row_add_one();
+               ptableFileCount->cell_set(uRow, "key", uRow + 1);
+               ptableFileCount->cell_set(uRow, "file-key", uKey, tag_convert{});
+               ptableFileCount->cell_set(uRow, "count", uRowCount, tag_convert{});
+
+               uint64_t uPreviousLines = uAtomicTotalLines.fetch_add(uRowCount);
+               uint64_t uCurrentLines = uPreviousLines + uRowCount;
 
                if(uMax > 0 && uCurrentLines > uMax) { uAtomicFileIndex.store(uFileCount); } // Signal other threads to stop if max hits reached
             }
-            
+
             ptableLineListLocal->row_clear();                                 // Clear local table for next iteration
          }
          catch(const std::exception& exception_)
@@ -3576,7 +3607,7 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
    // @brief Enum for editor types
    enum enumEditor { eVisualStudio, eVSCode, eSublime };
    // @brief Enum constant for column positions in table
-   enum enumColumn { eColumnLine = 0, eColumnFile, eColumnContext, eColumnRow, eColumnRowLeading };
+   enum enumColumn { eColumnFileKey = 0, eColumnLine, eColumnFile, eColumnContext, eColumnRow, eColumnRowLeading, eColumnPosition };
 
    bool bLLM = m_papplication->IsStateLLM(); // check if application is in LLM state
    std::string stringCurrentDirectory = m_papplication->PROPERTY_Get("folder-current").as_string(); // get current working directory from application properties
@@ -3602,8 +3633,8 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
 
    // Define the result table structure  
    constexpr unsigned uTableStyle = ( table::eTableFlagNull64 | table::eTableFlagRowStatus );
-   table tableResult(uTableStyle, { {"rstring", 0, "line"}, {"rstring", 0, "file"}, {"rstring", 0, "context"}, {"uint64", 0, "row"}, {"uint64", 0, "row-leading"}, {"string", 16, "position"} }, gd::table::tag_prepare{});
-   tableResult.property_set("id", "context");
+   table tableResult(uTableStyle, { { "uint64", 0, "file-key" }, { "rstring", 0, "line" },{ "rstring", 0, "file" },{ "rstring", 0, "context" },{ "uint64", 0, "row" },{ "uint64", 0, "row-leading" },{ "string", 16, "position" } }, gd::table::tag_prepare{});
+   tableResult.property_set("id", "context");                                                      assert(tableResult.column_get_name(eColumnPosition) == "position"); // check that position column is at the end of the table
 
    // Retrieve the file-pattern cache table  
    auto* ptableFile = CACHE_Get("file");                                                           assert(ptableFile != nullptr);
@@ -3624,6 +3655,7 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
       auto stringFilename = ptableFile->cell_get_variant_view(iFileRow, "filename").as_string();
       // ## Add a new row to the result table
       auto uNewRow = tableResult.row_add_one();
+      tableResult.cell_set(uNewRow, eColumnFileKey, uFileKey);
       // ## In LLM mode and current directory is not empty, remove current directory to decrease tokens
       std::string stringFile;
       if(bLLM == true && stringCurrentDirectory.empty() == false)
@@ -3694,7 +3726,7 @@ gd::table::dto::table CDocument::RESULT_PatternLineList( const gd::argument::arg
 
       stringFile += stringLine;
 
-      tableResult.cell_set(uNewRow, 0, stringFile);                            // add clickable string to table
+      tableResult.cell_set(uNewRow, 1, stringFile);                            // add clickable string to table
 
       if( iContextCount != 0 )
       {

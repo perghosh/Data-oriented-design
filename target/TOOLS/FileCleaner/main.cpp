@@ -9,6 +9,24 @@
 
 #include <fstream>
 
+#if defined(_WIN32) && defined(_MSC_VER) && defined(_DEBUG)
+#include <crtdbg.h>
+
+namespace
+{
+   struct win32_leak_check_
+   {
+      win32_leak_check_()
+      {
+         const int iDebugFlags = _CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);
+         _CrtSetDbgFlag(iDebugFlags | _CRTDBG_ALLOC_MEM_DF);
+      }
+   };
+
+   win32_leak_check_ win32leakcheck_g;
+}
+#endif
+
 
 /** ---------------------------------------------------------------------------
  * Main entry point for the FileCleaner command line application.
@@ -69,6 +87,10 @@ int main(int iArgumentCount, char** ppbszArgument)
    }
 
    std::cout << to_color_reset() << std::endl;
+
+#if defined(_WIN32) && defined(_MSC_VER) && defined(_DEBUG)
+   _CrtDumpMemoryLeaks();
+#endif
 
    return 0;
 }

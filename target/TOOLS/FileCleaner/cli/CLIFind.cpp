@@ -224,7 +224,7 @@ std::pair<bool, std::string> Find_g(gd::cli::options* poptionsFind, CDocument* p
       else if( bPrint == false || (options_.exists("print") == true || options_.exists("vs") == true ))
       {
          gd::argument::shared::arguments argumentsPrint({ { "pattern-count", uint64_t(2u) } }); // hardcode pattern count to 2 for printing results and allways print patterns
-         argumentsPrint.append( options_.get_arguments(), { "hyperlink", "hyperlink-ps", "llm", "llm-output", "max-output-size" });
+         argumentsPrint.append( options_.get_arguments(), { "hyperlink", "hyperlink-ps", "llm", "llm-output", "max-output-size", "files-only" });
          if( options_.exists("context") == true ) argumentsPrint.append("context", options_["context"].as_string_view()); // if context is set, add it to the print arguments
 
          // check if vs flag is set, if so then print to Visual Studio output
@@ -690,6 +690,7 @@ std::pair<bool, std::string> FindPrint_g(CDocument* pdocument, const gd::argumen
    size_t uSearchPatternCount = argumentsPrint.get_argument<uint64_t>("pattern-count", 1u); // count of patterns to search for
    int64_t iContextOffset = 0, iContextCount = 0; // variables used to bring context to found code
    bool bLLM = false; // variable to check if llm is specified, if so then print the line and context without color formatting
+   bool bFilesOnly = argumentsPrint.exists("files-only") == true && argumentsPrint["files-only"].is_true() == true; // check if files-only is specified, if so then only print the file names and not the lines
 
    if(argumentsPrint.exists("context") == true)
    {
@@ -729,7 +730,31 @@ std::pair<bool, std::string> FindPrint_g(CDocument* pdocument, const gd::argumen
 
    auto uRowCount = tableResultLineList.get_row_count(); // get the number of rows in the result table
 
-   if(iContextCount == 0)
+   // ## check for files only option, if specified then only print the file names and not the lines
+   //    Format is: file (xx matches)
+   if(bFilesOnly == true)
+   {
+      uint64_t uOldFileKey = 0;
+      auto* ptableFileCount = pdocument->CACHE_Get("file-count");
+      for(auto itRow : tableResultLineList)
+      {
+         uint64_t uFileKey = itRow.cell_get_variant_view("file-key").as_uint64();
+         if(uOldFileKey == uFileKey) continue;
+
+         uOldFileKey = uFileKey;
+         auto iRow = ptableFileCount->find("file-key", uFileKey);
+         if(iRow != -1)
+         {
+            auto uCount = ptableFileCount->cell_get_variant_view(iRow, "count").as_uint();
+            if(uCount == 0) continue;                                      // if count is 0, then skip this file
+
+            std::string stringMessage = std::format("{} ({} matches)", itRow.cell_get_variant_view("file").as_string(), uCount);
+            pdocument->MESSAGE_Display(stringMessage);
+         }
+      }
+   }
+   // ## check if context is specified, if so then print the lines with context
+   else if(iContextCount == 0)
    {
       // ## Just print the "line" column 
       gd::table::dto::table table_(0, { { "rstring", 0, "line" } }, gd::table::tag_prepare{});
