@@ -231,6 +231,8 @@ struct mutex_data<true>
    mutable std::mutex m_mutex; ///< protects retained messages and dump settings
 };
 
+// ============================================================================ dump_data
+
 /** ---------------------------------------------------------------------------
  * @brief Provides dump re-entry state and optional dump locking.
  *
@@ -1089,7 +1091,7 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(callback_typ
          std::lock_guard<std::recursive_mutex> lockDump(m_dumpdata.mutex());
          if( m_dumpdata.m_bDumping == true ) return 0;
 
-         m_dumpdata.m_bDumping = true;
+         m_dumpdata.m_bDumping = true;                                         // re-entry guard
          guard guardDumping{m_dumpdata.m_bDumping};
 
          {
