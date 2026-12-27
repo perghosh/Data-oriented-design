@@ -122,7 +122,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
    std::string stringPathFilter = options_["path-filter"].as_string();
    if( stringPathFilter.empty() == false ) argumentsPath.append("path-filter", stringPathFilter);
    auto result_ = pdocument->FILE_Harvest(argumentsPath, stringFilter);       // harvest (read) files based on source, source can be a file or directory or multiple separated by ;
-   if (result_.first == false) return result_;
+   if(result_.first == false) return result_;
 
    
    if( options_["filter"].is_true() == true )                                 // Apply file filters if specified
@@ -133,7 +133,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
    }
 
    gd::argument::shared::arguments argumentsList;
-   argumentsList.append( options_.get_arguments(), { "max", "segment", "match-all", "icase", "word"});
+   argumentsList.append( options_.get_arguments(), { "max", "segment", "match-all", "icase", "word", "files-only"});
    if( argumentsList.exists("max") == false ) { argumentsList.set("max", 512); } // default to 512 lines
 
    // ## check for pattern that 
@@ -180,7 +180,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
 
       uSearchPatternCount = vectorPattern.size();                              // count the number of patterns to search for
 
-	  if (options_.exists("text") == true)                                     // if text option is specified, then treat files as plain text and search in all text.
+      if(options_.exists("text") == true)                                      // if text option is specified, then treat files as plain text and search in all text.
       {
          result_ = pdocument->FILE_UpdatePatternListFromText(vectorPattern, argumentsList); // Search for patterns in harvested files using text search and place them into the result table
       }
@@ -189,12 +189,12 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
          result_ = pdocument->FILE_UpdatePatternList(vectorPattern, argumentsList); // Search for patterns in harvested files and place them into the result table
       }
 
-	  if (result_.first == false) return result_;                              // if the pattern search failed, return the error
+      if(result_.first == false) return result_;                               // if the pattern search failed, return the error
 
       if( argumentsList["match-all"].is_true() == true )
       {
          result_ = ListMatchAllPatterns_g( vectorPattern, pdocument );
-         if (result_.first == false) return result_;
+         if(result_.first == false) return result_;
       }
    }
    else if( options_.exists("rpattern") == true )
@@ -238,7 +238,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
          }
       }
 
-      if (options_.exists("text") == true)                                     // if text option is specified, then treat files as plain text and search in all text.
+      if(options_.exists("text") == true)                                     // if text option is specified, then treat files as plain text and search in all text.
       {
           result_ = pdocument->FILE_UpdatePatternListFromText(vectorRegexPattern, argumentsList); // Search for patterns in harvested files using text search and place them into the result table
       }
@@ -253,7 +253,7 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
       if( options_["match-all"].is_true() == true )
       {
          result_ = ListMatchAllPatterns_g( vectorRegexPattern, pdocument );
-         if (result_.first == false) return result_;
+         if(result_.first == false) return result_;
       }
    }
    else { return { false, "No pattern specified" }; }                          // no pattern specified
@@ -559,7 +559,7 @@ std::pair<bool, std::string> ListPrintLine_g( CDocument* pdocument, gd::argument
    else
    {
       auto result_ = pdocument->RESULT_Save({ {"type", "LIST"}, {"output", stringOutput} }, &tableResultLineList);
-      if (result_.first == false) return result_;
+      if(result_.first == false) return result_;
    }
 
    return { true, "" }; // return success

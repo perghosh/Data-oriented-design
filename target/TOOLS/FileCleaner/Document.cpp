@@ -1309,6 +1309,7 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternList(const std::vector
    if( argumentsList.exists("files") == true ) { stringFiles = argumentsList["files"].as_string_view(); } // Get the file list to process, default is "files"
    auto* ptableFile = CACHE_Get( stringFiles );                               // Retrieve the "file" cache table
    auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
+   auto* ptableFileCount = CACHE_Get( "file-count", true );                   // Ensure the "file-count" table is in cache
                                                                                                    assert(ptableFile != nullptr); assert(ptableLineList != nullptr);
 
    std::string_view stringSegment;
@@ -1390,8 +1391,16 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternList(const std::vector
                std::lock_guard<std::mutex> lockLineList(mutexLineList);
                ptableLineList->append(ptableLineListLocal.get());              // Append the results from the local table to the main table
 
-               // Update total line count and check if we've exceeded the maximum
-               uint64_t uCurrentLines = uAtomicTotalLines.fetch_add(ptableLineListLocal->get_row_count()) + ptableLineListLocal->get_row_count();
+               auto uRowCount = ptableLineListLocal->get_row_count();
+
+               // ### Add to file-count table for reporting
+               auto uRow = ptableFileCount->row_add_one();
+               ptableFileCount->cell_set( uRow, "key", uRow + 1 );
+               ptableFileCount->cell_set( uRow, "file-key", uKey, tag_convert{} );
+               ptableFileCount->cell_set( uRow, "count", uRowCount, tag_convert{} );
+
+               // ### Update total line count and check if we've exceeded the maximum
+               uint64_t uCurrentLines = uAtomicTotalLines.fetch_add(uRowCount) + uRowCount;
                if(uMax > 0 && uCurrentLines > uMax )                           // if max amount of hits is reached, signal other threads to stop processing
                {
                   uAtomicFileIndex.store(uFileCount);                          // Signal other threads to stop by setting file index to max
@@ -1472,7 +1481,9 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternList(const std::vector
    if(argumentsList.exists("files") == true) { stringFiles = argumentsList["files"].as_string_view(); } // Get the file list to process, default is "files"
    auto* ptableFile = CACHE_Get(stringFiles);                                 // Retrieve the "file" cache table
    auto* ptableLineList = CACHE_Get("file-linelist", true);                   // Ensure the "file-linelist" table is in cache
-                                                                                                   assert(ptableFile != nullptr); assert(ptableLineList != nullptr);
+   auto* ptableFileCount = CACHE_Get( "file-count", true );                   // Ensure the "file-count" table is in cache
+
+                                                                                                      assert(ptableFile != nullptr); assert(ptableLineList != nullptr);
 
    std::string_view stringSegment;
    if( argumentsList.exists("segment") == true ) { stringSegment = argumentsList["segment"].as_string_view(); } // Get the segment (code, comment, string) to search in
@@ -1553,8 +1564,18 @@ std::pair<bool, std::string> CDocument::FILE_UpdatePatternList(const std::vector
                std::lock_guard<std::mutex> lockLineList(mutexLineList);
                ptableLineList->append(ptableLineListLocal.get());              // Append the results from the local table to the main table
 
-               // Update total line count and check if we've exceeded the maximum
-               uint64_t uCurrentLines = uAtomicTotalLines.fetch_add(ptableLineListLocal->get_row_count()) + ptableLineListLocal->get_row_count();
+               auto uRowCount = ptableLineListLocal->get_row_count();
+
+               // ### Add to file-count table for reporting
+               auto uRow = ptableFileCount->row_add_one();
+               ptableFileCount->cell_set( uRow, "key", uRow + 1 );
+               ptableFileCount->cell_set( uRow, "file-key", uKey, tag_convert{} );
+               ptableFileCount->cell_set( uRow, "count", uRowCount, tag_convert{} );
+
+               // ### Update total line count and check if we've exceeded the maximum
+
+               // ### Update total line count and check if we've exceeded the maximum
+               uint64_t uCurrentLines = uAtomicTotalLines.fetch_add(uRowCount) + uRowCount;
                if (uMax > 0 && uCurrentLines > uMax)                           // if max amount of hits is reached, signal other threads to stop processing
                {
                   uAtomicFileIndex.store(uFileCount);                          // Signal other threads to stop by setting file index to max
