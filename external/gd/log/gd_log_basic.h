@@ -1214,6 +1214,13 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::send(severity eSeverity,
    }
 }
 
+/** --------------------------------------------------------------------------- add_message
+ * @brief Adds a log message to the logger's message buffer and optionally dumps the buffered messages when the configured interval is reached. 
+ * @tparam eMinimumSeverity The minimum severity level required for logging.
+ * @tparam bEnabled Enables or disables log message handling.
+ * @tparam bThread Enables thread-safe message handling using a mutex.
+ * @param argumentsMessage The log message arguments to append to the message buffer.
+ */
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 void basic_logger<eMinimumSeverity, bEnabled, bThread>::add_message(const gd::argument::arguments& argumentsMessage)
 {
