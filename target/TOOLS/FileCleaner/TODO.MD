@@ -34,3 +34,8 @@ console.* statements from javascript etc.
 /rows[Status != "inactive"]/count()
 
 ```
+
+``` 
+transfer
+"args": [ "list", "**", "@api", "--segment", "comment", "-icase", "-llm", "-files-only" ],
+```
