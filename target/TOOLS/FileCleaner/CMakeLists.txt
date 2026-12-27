@@ -100,6 +100,7 @@ if( USE_TARGET_ )
 
    if(MSVC)
       # Windows/MSVC specific settings with SIMD optimizations
+      target_link_libraries(${TARGET_NAME_} PRIVATE shlwapi.lib)
 
       if(CMAKE_BUILD_TYPE STREQUAL "Debug")
          # Debug build - minimal optimization but enable debugging

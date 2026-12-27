@@ -1,3 +1,5 @@
+#if defined(_MSC_VER) && !defined(__clang__)
+
 #include <filesystem>
 
 #include "gd/gd_variant_view.h"
@@ -428,3 +430,5 @@ std::pair<bool, std::string> CVisualStudio::ExecuteExpression(const std::string_
 
 
 }
+
+#endif // defined(_MSC_VER) && !defined(__clang__)
