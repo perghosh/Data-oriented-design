@@ -2,10 +2,12 @@
 #include "gd/gd_arguments_shared.h"
 
 #include "gd/log/gd_log_basic.h"
+#include "gd/log/gd_log_print.h"
 
 #include "catch2/catch_amalgamated.hpp"
 
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -363,29 +365,11 @@ TEST_CASE("[log] runtime severity primitive values print", "[log]")
 
 TEST_CASE("[log] basic logger prints every severity in a distinct color", "[log]")
 {
+   std::ostringstream ostreamOutput;
+   gd::log::terminal_options optionsTerminal;
+   optionsTerminal.set_color_enabled(true);
    gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
-
-   loggerThreadSafe.set_callback([](const gd::argument::arguments& argumentsMessage)
-   {
-      const unsigned uSeverity = argumentsMessage["severity"].as_uint();
-      const gd::log::severity eSeverity = static_cast<gd::log::severity>(uSeverity);
-
-      const char* szColor = "\x1b[0m";
-      switch( eSeverity )
-      {
-      case gd::log::severity::verbose:     szColor = "\x1b[90m"; break;
-      case gd::log::severity::debug:       szColor = "\x1b[36m"; break;
-      case gd::log::severity::information: szColor = "\x1b[32m"; break;
-      case gd::log::severity::warning:     szColor = "\x1b[33m"; break;
-      case gd::log::severity::error:       szColor = "\x1b[31m"; break;
-      case gd::log::severity::fatal:       szColor = "\x1b[35m"; break;
-      }
-
-      std::cout << szColor
-                << "[" << gd::log::severity_name_g(eSeverity) << "] "
-                << argumentsMessage.print()
-                << "\x1b[0m\n";
-   });
+   loggerThreadSafe.set_callback(gd::log::terminal_callback_g(ostreamOutput, optionsTerminal));
 
    for( unsigned uMessageIndex = 0; uMessageIndex < 3; uMessageIndex++ )
    {
@@ -406,4 +390,73 @@ TEST_CASE("[log] basic logger prints every severity in a distinct color", "[log]
    REQUIRE( loggerThreadSafe.size() == 18 );
    REQUIRE( loggerThreadSafe.dump() == 18 );
    REQUIRE( loggerThreadSafe.empty() );
+   const auto stringOutput = ostreamOutput.str();
+   std::cout << stringOutput << std::flush;
+   REQUIRE( stringOutput.find("\x1b[90mverbose\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[36mdebug\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[32minformation\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[33mwarning\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[31merror\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[35mfatal\x1b[0m") != std::string::npos );
+}
+
+TEST_CASE("[log] one-call logging filters and keeps typed arguments", "[log]")
+{
+   using gd::log::severity;
+   gd::log::basic_logger<severity::warning> loggerBasic;
+   loggerBasic.log<severity::debug>("filtered", 1);
+   loggerBasic.log(severity::information, "filtered", 2);
+   loggerBasic.log<severity::warning>("retry", true, 3);
+   loggerBasic.log(severity::error, "failed", 4);
+
+   REQUIRE( loggerBasic.size() == 2 );
+   const auto& argumentsWarning = loggerBasic.messages()[0];
+   auto itValue = argumentsWarning.cbegin();
+   REQUIRE( itValue->as_uint() == static_cast<unsigned>(severity::warning) );
+   REQUIRE( (++itValue)->as_string() == "retry" );
+   REQUIRE( (++itValue)->is_bool() );
+   REQUIRE( itValue->as_bool() );
+   REQUIRE( (++itValue)->as_int() == 3 );
+   REQUIRE( loggerBasic.messages()[1]["severity"].as_uint() == static_cast<unsigned>(severity::error) );
+}
+
+TEST_CASE("[log] terminal layout pads and clips severity independently of the payload", "[log]")
+{
+   using gd::log::severity;
+   gd::log::basic_logger<> loggerBasic;
+   loggerBasic.log(severity::error, "first\n\x1b[0m", 7);
+   loggerBasic.log(severity::information, "second");
+
+   gd::log::terminal_options optionsTerminal;
+   optionsTerminal.set_severity_column(2);
+   optionsTerminal.set_severity_width(6);
+   optionsTerminal.set_message_gap(1);
+   optionsTerminal.set_argument_separator(" | ");
+   REQUIRE( gd::log::format_terminal_g(loggerBasic.messages()[0], optionsTerminal) == "  error  first\\n\\x1B[0m | 7" );
+   REQUIRE( gd::log::format_terminal_g(loggerBasic.messages()[1], optionsTerminal) == "  inform second" );
+   optionsTerminal.set_color_enabled(true);
+   optionsTerminal.set_severity_color(severity::error, "\x1b[91m");
+   REQUIRE( gd::log::format_terminal_g(loggerBasic.messages()[0], optionsTerminal) == "  \x1b[91merror\x1b[0m  first\\n\\x1B[0m | 7" );
+}
+
+TEST_CASE("[log] CSV preserves quotes and newlines and appends selected named columns", "[log]")
+{
+   using gd::log::severity;
+   std::ostringstream ostreamOutput;
+   gd::log::basic_logger<> loggerBasic;
+   loggerBasic.warning() << "commas, quotes \" and\r\nnewlines";
+   REQUIRE( gd::log::format_csv_g(loggerBasic.messages()[0]) == "warning,\"commas, quotes \"\" and\r\nnewlines\"" );
+   loggerBasic.clear();
+
+   gd::log::csv_options optionsCsv;
+   optionsCsv.set_delimiter(';');
+   optionsCsv.set_fields({ "path", "missing" });
+   ostreamOutput << gd::log::csv_header_g(optionsCsv) << '\n';
+   loggerBasic.set_callback(gd::log::csv_callback_g(ostreamOutput, optionsCsv));
+   loggerBasic.error().field("path", "a;b") << "failed";
+   REQUIRE( loggerBasic.dump() == 1 );
+   REQUIRE( ostreamOutput.str() == "severity;message;path;missing\nerror;\"\"\"path\"\": a;b, failed\";\"a;b\";\n" );
+
+   optionsCsv.set_delimiter('\n');
+   REQUIRE_THROWS_AS( gd::log::csv_header_g(optionsCsv), std::invalid_argument );
 }

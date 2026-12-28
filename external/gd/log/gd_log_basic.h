@@ -13,6 +13,7 @@
  *    // Render argumentsMessage in the host application.
  * });
  * loggerBasic.log<gd::log::severity::warning>() << "request" << 42;
+ * loggerBasic.log<gd::log::severity::warning>("request", 42); // same typed values, one call
  * loggerBasic.dump();
  *
  * loggerBasic.error().field("action", std::string{"write"}) << "failed";
@@ -106,11 +107,30 @@ struct severity_mapper
 namespace internal
 {
 
+/// @brief Accept values supported by the argument buffer, including native booleans.
 template<typename VALUE>
 concept basic_value = std::same_as<std::remove_cvref_t<VALUE>, bool> || requires(gd::argument::arguments& argumentsValue, VALUE&& value_)
 {
    argumentsValue.append(std::forward<VALUE>(value_));
 };
+
+/**
+ * @brief Append a positional value without promoting bool to an integer.
+ * @tparam VALUE value type supported by the argument buffer
+ * @param argumentsMessage destination buffer
+ * @param value_ value to append
+ */
+template<basic_value VALUE>
+void append_value(gd::argument::arguments& argumentsMessage, VALUE&& value_)
+{
+   if constexpr( std::same_as<std::remove_cvref_t<VALUE>, bool> )
+   {
+      const bool bValue = value_;
+      argumentsMessage.append(gd::argument::arguments::eTypeNumberBool,
+         reinterpret_cast<gd::argument::arguments::const_pointer>(&bValue), sizeof(bool));
+   }
+   else argumentsMessage.append(std::forward<VALUE>(value_));
+}
 
 /** ---------------------------------------------------------------------------
  * @brief Requires a value to support appending with a field name.
@@ -203,6 +223,13 @@ struct message_data<true>
       return m_argumentsMessage;
    }
 
+   /// Append a positional value with the logger's native boolean handling.
+   template<basic_value VALUE>
+   void append_value(VALUE&& value_)
+   {
+      internal::append_value(m_argumentsMessage, std::forward<VALUE>(value_));
+   }
+
    /// Return the completed inline argument buffer.
    const gd::argument::arguments_local<256>& arguments() const { return m_argumentsMessage; }
 
@@ -282,10 +309,13 @@ public:
     */
    ~message();
 
+   /// @brief Builders cannot be copied or moved; only the original builder can commit.
+   /// @{
    message(const message&) = delete;
    message& operator=(const message&) = delete;
    message(message&&) = delete;
    message& operator=(message&&) = delete;
+   /// @}
 
    /**
     * @brief Append one typed value to the message.
@@ -353,12 +383,12 @@ public:
    message& fields(NAME&& stringName, VALUE&& value_, REST&&... rest_);
 
    /**
-    * @brief Append name-value pairs using pair syntax.
-    * @param pairField first name-value pair
-    * @param restPairFields remaining name-value pairs
+    * @brief Append one named variant field using pair syntax.
+    * @param pairField name and value to append
     * @return reference to this builder
     */
    message& fields(std::pair<std::string_view, gd::variant_view> pairField);
+   /// @brief Append two named variant fields in the given order.
    message& fields(std::pair<std::string_view, gd::variant_view> pairField,
       std::pair<std::string_view, gd::variant_view> restPairField);
 
@@ -445,6 +475,42 @@ public:
    message<basic_logger, eMessageSeverity> log();
 
    /**
+    * @brief Store one or more typed positional values in a single call.
+    * @details Arguments are evaluated by the caller even when filtered. Use log_if_enabled_g for lazy values.
+    * @tparam eMessageSeverity compile-time severity assigned to the message
+    * @tparam VALUES types supported by gd::argument::arguments
+    * @param values_ values to store, in order
+    */
+   template<severity eMessageSeverity, internal::basic_value... VALUES>
+   requires (sizeof...(VALUES) > 0)
+   void log(VALUES&&... values_)
+   {
+      if constexpr( is_enabled_s<eMessageSeverity>() ) log(eMessageSeverity, std::forward<VALUES>(values_)...);
+   }
+
+   /**
+    * @brief Store one or more typed positional values with a runtime severity.
+    * @details Values are stored only when accepted by the threshold. Automatic dump failures propagate to the caller.
+    * @tparam VALUES types supported by gd::argument::arguments
+    * @param eSeverity severity assigned to the message
+    * @param values_ values to store, in order
+    */
+   template<internal::basic_value... VALUES>
+   requires (sizeof...(VALUES) > 0)
+   void log(severity eSeverity, VALUES&&... values_)
+   {
+      if constexpr( bEnabled == true )
+      {
+         if( eSeverity < eMinimumSeverity ) return;
+
+         gd::argument::arguments_local<256> argumentsMessage;
+         argumentsMessage.append(severity_key_s, static_cast<unsigned>(eSeverity));
+         (internal::append_value(argumentsMessage, std::forward<VALUES>(values_)), ...);
+         add_message(argumentsMessage);
+      }
+   }
+
+   /**
     * @brief Begin a message using a runtime severity value.
     * @param eSeverity severity assigned to the completed message
     * @return runtime-severity message builder
@@ -496,7 +562,7 @@ public:
 
    /**
     * @brief Dump retained messages through the configured callback.
-    * @param bClear true removes delivered messages after callback delivery
+    * @param bClear true removes the snapshot before invoking callbacks
     * @return number of messages delivered
     */
    std::size_t dump(bool bClear = true);
@@ -504,7 +570,7 @@ public:
    /**
     * @brief Dump retained messages through a callback without changing the configured callback.
     * @param callbackDump_ callback receiving each retained message
-    * @param bClear true removes messages after all callback invocations finish
+    * @param bClear true removes the snapshot before invoking callbacks
     * @return number of messages delivered
     */
    std::size_t dump(callback_type callbackDump_, bool bClear = true);
@@ -626,10 +692,13 @@ public:
       catch( ... ) {}
    }
 
+   /// @brief Builders cannot be copied or moved; only the original builder can commit.
+   /// @{
    basic_logger_message(const basic_logger_message&) = delete;
    basic_logger_message& operator=(const basic_logger_message&) = delete;
    basic_logger_message(basic_logger_message&&) = delete;
    basic_logger_message& operator=(basic_logger_message&&) = delete;
+   /// @}
 
    /**
     * @brief Append one typed value to the message.
@@ -639,19 +708,7 @@ public:
    template<typename VALUE> requires internal::basic_value<VALUE>
    basic_logger_message& append(VALUE&& value_)
    {
-      if( m_bActive == true )
-      {
-         if constexpr( std::same_as<std::remove_cvref_t<VALUE>, bool> )
-         {
-            const bool bValue = value_;
-            m_argumentsMessage.append(gd::argument::arguments::eTypeNumberBool,
-               reinterpret_cast<gd::argument::arguments::const_pointer>(&bValue), sizeof(bool));
-         }
-         else
-         {
-            m_argumentsMessage.append(std::forward<VALUE>(value_));
-         }
-      }
+      if( m_bActive == true ) internal::append_value(m_argumentsMessage, std::forward<VALUE>(value_));
       return *this;
    }
 
@@ -702,6 +759,7 @@ public:
       return *this;
    }
 
+   /// @brief Append two named variant fields in the given order.
    basic_logger_message& fields(std::pair<std::string_view, gd::variant_view> pairField,
       std::pair<std::string_view, gd::variant_view> restPairField)
    {
@@ -734,9 +792,7 @@ public:
     *
     * @code
     * gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;
-    * loggerBasic[gd::log::severity::warning]
-    *    << "discarded"
-    *    .cancel();
+    * (loggerBasic[gd::log::severity::warning] << "discarded").cancel();
     * @endcode
     */
    void cancel() noexcept { m_bActive = false; }
@@ -773,15 +829,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::append(VAL
 {
    if constexpr( enabled_s == true )
    {
-      if constexpr( std::same_as<std::remove_cvref_t<VALUE>, bool> )
-      {
-         const bool bValue = value_;
-         m_messagedata.append(gd::argument::arguments::eTypeNumberBool, reinterpret_cast<gd::argument::arguments::const_pointer>(&bValue), sizeof(bool));
-      }
-      else
-      {
-         m_messagedata.append(std::forward<VALUE>(value_));
-      }
+      m_messagedata.append_value(std::forward<VALUE>(value_));
    }
 
    return *this;
@@ -1066,8 +1114,10 @@ std::size_t basic_logger<eMinimumSeverity, bEnabled, bThread>::dump(bool bClear)
  * so messages added while callbacks are running remain retained. Dumps from
  * another thread wait for their turn; recursive dump attempts are ignored.
  *
- * @param callbackDump_ callback receiving each retained message; an empty callback dumps nothing
- * @param bClear whether to remove the delivered snapshot after all callback invocations
+ * If a callback throws during a clearing dump, the snapshot is not restored.
+ *
+ * @param callbackDump callback receiving each retained message; an empty callback dumps nothing
+ * @param bClear whether to remove the snapshot before invoking callbacks
  * @return number of messages in the delivered snapshot, or zero when logging is
  * disabled or the callback is empty
  */
@@ -1188,18 +1238,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::messages() const
    }
 }
 
-/** --------------------------------------------------------------------------- add_message
- * @brief Retain a completed message and perform automatic dumping when configured.
- *
- * When logging is disabled, no message is stored and automatic dumping is not
- * evaluated. Otherwise, the message is copied into heap-owned storage and
- * dumped through the configured callback once the retained message count reaches
- * the dump interval.
- *
- * @tparam eMinimumSeverity compile-time severity threshold
- * @tparam bEnabled compile-time logging switch
- * @param argumentsMessage completed message to retain
- */
+/// @brief Prepend severity metadata and retain a standalone argument buffer. -- send
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 void basic_logger<eMinimumSeverity, bEnabled, bThread>::send(severity eSeverity,
    const gd::argument::arguments& argumentsMessage)
