@@ -16,6 +16,7 @@ Why the name `cleaner`? Managing code often means cleaning—removing clutter, r
 - [Install](#install)
 - [Compare cleaner commands with bash utilities as dotted list](#compare-cleaner-commands-with-bash-utilities-as-dotted-list)
 - [Usage](#usage)
+- [Choose the right command](#choose-the-right-command)
 - [Commands](#commands)
   - [config](#config)
   - [count](#count)
@@ -58,23 +59,59 @@ Viruscheckers to check binaries (remember that they often report one or two fals
 
 ## Usage
 
-```
+```text
 cleaner.exe <command> [options]
 ```
 
-- **command**: The operation to perform (e.g., `count`, `list`, `dir`, etc.).
-- **options**: Additional parameters specific to the command.
+- **command**: Operation to perform, such as `list`, `find`, `count`, or `dir`.
+- **options**: Command-specific or global options.
+- **filter**: The first positional argument can be a file wildcard such as `*.h;*.cpp`.
+
+## Choose the right command
+
+| Goal | Command | Output |
+|---|---|---|
+| Find exact matching lines | `list` | `path:line - [text]` |
+| Find a match spanning several lines | `find` | Match text and surrounding context |
+| Count matches or lines by file | `count` | Per-file counts |
+| Find which files match | `dir` | File names only |
+| Copy selected files | `copy` | Copied files |
+| Repeat previously used commands | `history` | Saved command entries |
+
+A common agent workflow is:
+
+1. Use `dir` to find candidate files.
+2. Use `count` to determine where matches are concentrated.
+3. Use `list` for single-line matches or `find` for multiline blocks.
+
+### Recursive searches
+
+Use `-R` to search subfolders. The shorthand `*` after a command applies recursion and selects all files:
+
+```text
+# Windows
+cleaner list * pattern
+cleaner count * assert;for;if;while
+cleaner dir *
+
+# Linux
+cleaner list ** pattern
+cleaner count ** assert;for;if;while
+cleaner dir **
+```
+
+Use `--recursive <depth>` when a specific depth is required.
 
 ---
 
-### Usage Examples with *
-Cleaner support some shortcuts to make it esier to use.
-The `*` (or `.`, `**` beacuse `*` is specific in linux) added after command means that cleaner should scan all files in current folder and subfolders. Its a shortcut for `-R` and `--source *`.
+### Usage examples with all-file shortcuts
+Cleaner supports shortcuts to make common searches easier to type.
+On Windows, use `*`; on Linux, use `**` or `.` because `*` has different shell expansion behavior. The shortcut means that cleaner should scan all files in the current folder and subfolders. It is equivalent to `-R --source *`.
 
-- `cleaner count *` count lines in all files in current folder and subfolders.
-- `cleaner count * assert,for,if,while` counts the patterns "assert", "for", "if", "while" in all files in current folder and subfolders.
-- `cleaner list * assert` lists all rows matching pattern "assert" in all files in current folder and subfolders.`
-- `cleaner dir *` lists all files in current folder and subfolders.
+- `cleaner count *` (Windows) or `cleaner count **` (Linux): count lines in all files in the current folder and subfolders.
+- `cleaner count * assert;for;if;while` (Windows) or `cleaner count ** assert;for;if;while` (Linux): count the patterns "assert", "for", "if", and "while".
+- `cleaner list * assert` (Windows) or `cleaner list ** assert` (Linux): list rows matching the pattern "assert".
+- `cleaner dir *` (Windows) or `cleaner dir **` (Linux): list all files in the current folder and subfolders.
 
 ## Commands
 
@@ -93,7 +130,7 @@ Counts lines in files or folders, or counts pattern occurrences.
 
 **Options:**
 - `--filter <pattern>`: Filter files using wildcard patterns (e.g., `*.h;*.cpp`).
-- `--pattern <patterns>`: Patterns to count, separated by `,` or `;`. Note that adding a pattern switches to counting pattern occurrences instead of lines.
+- `--pattern <patterns>`: Patterns to count, separated by `;`. Note that adding a pattern switches to counting pattern occurrences instead of lines.
 - `--source <path;path>`: File or folder to count lines in. If not specified, the current directory is used. Cleaner supports positional arguments for source path, so you can use `cleaner count /home/username/dev/project/src/`. Multiple sources are separated by `;`.
 - `--ignore <match;match;match>`: Ignore files or folders matching the specified patterns. Multiple patterns are separated by `;`.
 - `--recursive <depth>`: Perform the operation recursively up to the specified depth.
@@ -110,6 +147,7 @@ Counts lines in files or folders, or counts pattern occurrences.
 - `--string <chars>`: Pair of characters marking start and end for strings.
 - `--where <condition>`: Specify conditions for filtering file names in result. Condition is a script expression that evaluates to true or false. If true the file is included in result.
 - `-R`: Search recursively in current or selected folder as deep as possible (max 16 levels).
+- `-llm`: Adapt the result format for use by an LLM.
 - `--vs`: Adapt to Visual Studio output window format, making files clickable.
 - `--win`: Windows-specific functionality, adapting to features specific to Windows.
 
@@ -122,7 +160,7 @@ Also remember that code is stripped of comments and strings before searching. Fi
 
 **Options:**
 - `--filter <pattern>`: Filter files using wildcard patterns, multiple patterns are separated by `;`.
-- `--pattern <patterns>`: Patterns to search for, separated by `,` or `;`.
+- `--pattern <patterns>`: Patterns to search for, separated by `;`.
 - `--rpattern <regex>`: Regular expression pattern to search for. Use multiple `--rpattern` to find more than one pattern.
 - `--kv <keys@format>` : Key or keys to read values for and format how keys are found in code. This is a shortcut for `--keys` and `--kv-format` options. If keys contains `@` this doesn not work. 
   Example: `--kv "key1,key2,key3@[]:"`
@@ -137,6 +175,11 @@ Also remember that code is stripped of comments and strings before searching. Fi
 - `--segment <name>` : Segment in code to find patterns. Valid segment **name** are: code, **comment**, **string**, and **all** (all = all code).
 - `--recursive <depth>`: Perform the operation recursively up to the specified depth.
 - `--context <lines>`: Show surrounding lines of a match, where `<lines>` is the number of lines to show before and after the match or if only one number is specified it will show that many lines after the match.
+- `--llm-output <format>`: Provide output adapted for large-language-model processing.
+- `--max-output-size <size>`: Limit the amount of returned output.
+- `--quiet`: Hide file positions in the output.
+- `--clip`: Investigate the clipboard for a related file path or search value.
+- `--files-only`: Print each matching file and the number of matches instead of the matching lines.
 - `--rule <rule>`: Define rules for what actions to perform on found matches. This could include formatting, outputting, or further processing.
 - `--script <file>`: Execute an external script file for advanced and custom processing of search results. Ideal for complex automation.
 - `--max <count>`: Limit the number of results.
@@ -144,6 +187,7 @@ Also remember that code is stripped of comments and strings before searching. Fi
 - `--match-all`: Require all specified patterns to match within the same line or row for a result to be considered valid.
 - `--where <condition>`: Specify conditions for filtering file names in result. Condition is a script expression that evaluates to true or false. If true the match is included in result.
 - `-R`: Search recursively in current or selected folder as deep as possible (max 16 levels).
+- `-llm`: Adapt the result format for use by an LLM.
 - `--vs`: Adapt to Visual Studio output window format, making files clickable.
 - `--win`: Windows-specific functionality, adapting to features specific to Windows.
 
@@ -154,13 +198,16 @@ Lists rows matching specified patterns in files or folders.
 
 **Options:**
 - `--filter <pattern>`: Filter files using wildcard patterns, multiple patterns are separated by `;`.
-- `--pattern <patterns>`: Patterns to search for, separated by `,` or `;`.
+- `--pattern <patterns>`: Patterns to search for, separated by `;`.
 - `--source <path>`: File or folder to search for patterns. If not specified, the current directory is used. Cleaner support positional arguments for source path, so you can use `cleaner list /home/username/dev/project/src/`.
 - `--ignore <match;match;match>`: Ignore files or folders matching the specified patterns. Multiple patterns are separated by `;`.
 - `--rpattern <regex>`: Regular expression pattern to search for.
 - `--segment <name>` : Segment in code to find patterns. Valid segment **name** are: code, **comment**, **string**, and **all** (all = all code).
 - `--recursive <depth>`: Perform the operation recursively up to the specified depth.
 - `--context <lines>`: Show surrounding lines of a match, where `<lines>` is the number of lines to show before and after the match or if only one number is specified it will show that many lines after the match.
+- `--max-output-size <size>`: Limit the amount of returned output.
+- `--clip`: Investigate the clipboard for a related file path or search value.
+- `--files-only`: Print each matching file and the number of matches instead of the matching lines.
 - `--expression <expr>`: Provide an inline script expression for advanced customization of search results. This enables non-standard functionality and complex processing.
 - `--script <pattern>`: Execute an external script file for advanced and custom processing of matched rows. Ideal for complex automation tasks.
 - `--max <count>`: Limit the number of results.
@@ -168,6 +215,7 @@ Lists rows matching specified patterns in files or folders.
 - `--match-all`: Require all specified patterns to match within the same row for it to be included in the results.
 - `--where <condition>`: Specify conditions for filtering file names in result. Condition is a script expression that evaluates to true or false. If true the match is included in result.
 - `-R`: Search recursively in current or selected folder as deep as possible (max 16 levels).
+- `-llm`: Adapt the result format for use by an LLM.
 - `--vs`: Adapt to Visual Studio output window format, making files clickable.
 - `--win`: Windows-specific functionality, adapting to features specific to Windows.
 
@@ -181,7 +229,16 @@ Copies files from source to destination.
 - `--target <path>`: Destination where file is copied to.
 - `--newer <timestamp>`: Only copy files where the difference are newer/older than found file. Usefull if moving files between computers/cloud and dates are not in sync.
 - `--filter <pattern>`: Filter files using wildcard patterns, multiple patterns are separated by `;`.
+- `--pattern <patterns>`: Search for one or more patterns in file content before copying.
+- `--rpattern <regex>`: Select files using a regular expression.
+- `--ignore <match;match;match>`: Exclude matching folder names.
+- `--segment <name>`: Limit content matching to `code`, `comment`, `string`, or `all`.
+- `--where <condition>`: Filter selected files using a condition.
+- `--where-expression <expression>`: Filter selected files using the internal expression format.
 - `--backup`: If destination file exists, make a backup before copying.
+- `--overwrite`: Overwrite existing destination files.
+- `--preview`: Show the copy operation without applying it.
+- `-R`: Copy recursively through subfolders.
 
 ---
 
@@ -191,7 +248,7 @@ Dir differs from normal dir/ls in that it addapted to work for developers or peo
 
 **Options:**
 - `--filter <pattern>`: Filter files using wildcard patterns, multiple patterns are separated by `;` (e.g., `*.h;*.cpp`).
-- `--pattern <patterns>`: Patterns to search for, separated by `,` or `;`.
+- `--pattern <patterns>`: Patterns to search for, separated by `;`.
 - `--source <path>`: Directory to list.
 - `--ignore <match;match;match>`: Ignore files or folders matching the specified patterns. Multiple patterns are separated by `;`.
 - `--rpattern <regex>`: Use a regular expression pattern to search for more complex text matches within file content.
@@ -199,7 +256,13 @@ Dir differs from normal dir/ls in that it addapted to work for developers or peo
 - `--script <file>`: Execute an external script file for advanced processing of the listed files. Useful for custom formatting or filtering.
 - `--sort <column>`: Sort the output by column name when result is printed to console.
 - `--where <condition>`: Specify conditions for filtering file names in result. Condition is a script expression that evaluates to true or false. If true the file is copied.
+- `--where-expression <expression>`: Filter files using the internal expression format.
+- `--max <count>`: Limit the number of listed files.
+- `--parents`: Include parent folders in listed file names.
+- `--directory`: Display directory information only.
+- `--compact`: Display a compact format similar to `ls`.
 - `-R`: Search recursively in current or selected folder as deep as possible (max 16 levels).
+- `-llm`: Adapt the result format for use by an LLM.
 - `--vs`: Format the output to be compatible with the Visual Studio Output window, enabling seamless integration with the IDE.
 - `--win`: Enable Windows-specific functionality, adapting the listing behavior to leverage Windows operating system features.
 
@@ -311,9 +374,18 @@ Avalable rules are:
 
 ## Using cleaner with LLM agents
 
-Cleaner can adapt its output and its help for LLM agents (Copilot, Claude, etc.). Pinpointing exactly the lines or
-blocks needed, and harvesting surrounding context, gives the model less noise than reading whole files and in practice
-better generated code.
+Cleaner can adapt its output and help text for LLM agents (Copilot, Claude, etc.). Use it to retrieve exact files,
+matching lines, or multiline code blocks instead of reading whole source trees. This keeps agent context small and
+makes navigation to the source result more reliable.
+
+Before using a command for the first time, print its compact help:
+
+```text
+cleaner help list -llm
+cleaner help find -llm
+cleaner help count -llm
+cleaner help dir -llm
+```
 
 ### The `-llm` flag
 Add `-llm` (single dash) to `list`, `find`, `count` and `dir`:
