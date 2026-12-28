@@ -1,5 +1,9 @@
 // @FILE [tag: expression, token, calculate] [description: Implementation of expression token calculate functionality] [name: gd_expression_token_calculate.cpp] [type: source]
 
+// ### Jump table
+// Search for `[jump: name]` markers below to navigate to important sections.
+//
+// - calculate__     Public default and optimized postfix-expression entry points.
 
 // ============================================================================
 // Two modes, chosen by the caller:
@@ -88,9 +92,13 @@ value evaluate_compound_g(uint32_t uOperator, value& valueVariableName, value& v
 // ## Operator evaluation
 // ----------------------------------------------------------------------------
 
-/// @brief inline fast path for operands that are both int64_t or both double, results are identical
-/// to the generic operators for same type operands. Returns false when the generic path must be used
-/// (other types, other operators, division/modulo by zero). The result is written into valueLeft.
+/** --------------------------------------------------------------------------- evaluate_fast_g
+ * @brief Evaluates a fast arithmetic or comparison operation on two compatible values and stores the result in the left value.
+ * @param uOperator The operator to apply, specified by a token operator value.
+ * @param valueLeft The left operand. Its numeric value is updated with the operation result when successful.
+ * @param valueRight The right operand to use in the operation.
+ * @return True if both operands have the same supported numeric type and the operation succeeds; otherwise, false.
+ */
 inline bool evaluate_fast_g( uint32_t uOperator, value& valueLeft, const value& valueRight )
 {
    if( auto* piLeft = std::get_if<int64_t>( &valueLeft.m_value ) )
@@ -118,7 +126,7 @@ inline bool evaluate_fast_g( uint32_t uOperator, value& valueLeft, const value& 
       case token::eOperatorLessThanEqual:     valueLeft = ( iLeft <= iRight ); return true;
       case token::eOperatorGreaterThan:       valueLeft = ( iLeft >  iRight ); return true;
       case token::eOperatorGreaterThanEqual:  valueLeft = ( iLeft >= iRight ); return true;
-      default: return false;
+      default: assert(false); return false;
       }
    }
 
@@ -142,7 +150,7 @@ inline bool evaluate_fast_g( uint32_t uOperator, value& valueLeft, const value& 
       case token::eOperatorLessThanEqual:     valueLeft = ( dLeft <= dRight ); return true;
       case token::eOperatorGreaterThan:       valueLeft = ( dLeft >  dRight ); return true;
       case token::eOperatorGreaterThanEqual:  valueLeft = ( dLeft >= dRight ); return true;
-      default: return false;
+      default: assert(false);  return false;
       }
    }
 
@@ -186,6 +194,16 @@ value evaluate_operator_g( uint32_t uOperator, value& valueLeft, value& valueRig
 //    dispatch is compiled once per stack type)
 // ----------------------------------------------------------------------------
 
+/** --------------------------------------------------------------------------- call_method_s
+ * @brief Calls a registered method using arguments popped from a stack.
+ * @tparam STACK The stack container type used to supply arguments and store results.
+ * @param pmethod_ The metadata and entry point for the method to invoke.
+ * @param token_ The token containing the method name and argument count.
+ * @param runtime_ The runtime context used by methods that require runtime access.
+ * @param stackValue The stack from which arguments are popped and return values are pushed.
+ * @param vectorArguments The vector populated with the method arguments.
+ * @return A pair indicating whether the call succeeded and providing an error message when it failed.
+ */
 template<typename STACK>
 std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, vector_transport<value>& vectorArguments )
 {
@@ -237,13 +255,18 @@ std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const
          result_ = reinterpret_cast<method::method_0>(pmethod_->m_pmethod)( spanArgument );
          if( result_.first == true ) { stackValue.push( std::move( valueResult ) ); }
       }
-      else if( pmethod_->out_count() == 1 )
+      else if( pmethod_->out_count() == 1 )                                    // single return value
       {
          value valueResult;
          result_ = reinterpret_cast<method::method_1>(pmethod_->m_pmethod)( spanArgument, &valueResult );
          if( result_.first == true ) { stackValue.push( std::move( valueResult ) ); }
       }
-      else if( pmethod_->out_count() > 1 )
+      else if( pmethod_->out_count() > 1 )                                     // multiple return values, push them all onto the stack
+      {
+         vector_local<value, 8> vectorReturn;
+         result_ = reinterpret_cast<method::method_2>(pmethod_->m_pmethod)( spanArgument, &vectorReturn );
+         if( result_.first == true ) { for( auto& valueReturn : vectorReturn ) stackValue.push( std::move( valueReturn ) ); }
+      }
       {
          vector_local<value, 8> vectorReturn;
          result_ = reinterpret_cast<method::method_2>(pmethod_->m_pmethod)( spanArgument, &vectorReturn );
@@ -482,6 +505,8 @@ std::pair<bool, std::string> token::calculate_t_s( const std::vector<token>& vec
 // ----------------------------------------------------------------------------
 // ## Public entry points
 // ----------------------------------------------------------------------------
+
+// @API [tag: expression, calculate] [description: Calculate postfix expression tokens in default or optimized mode] [jump: calculate__]
 
 /// default, tokens are not modified
 std::pair<bool, std::string> token::calculate_s( const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_, tag_default )
