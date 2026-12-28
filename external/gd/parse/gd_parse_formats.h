@@ -1,3 +1,4 @@
+// @FILE [tag: parse, formats] [description: Declarations for parse formats functionality] [name: gd_parse_formats.h] [type: header]
 /**
 * @file gd_parse_formats.h
 * @brief Parse logic for patterns that isn't as standard but useful in different contexts.

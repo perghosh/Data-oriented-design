@@ -1,3 +1,4 @@
+// @FILE [tag: expression, operator] [description: Declarations for expression operator functionality] [name: gd_expression_operator.h] [type: header]
 /**
 * @file gd_expression_operator.h
 * @brief Operator overloads for VALUE objects

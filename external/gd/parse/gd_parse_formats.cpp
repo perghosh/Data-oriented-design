@@ -1,3 +1,4 @@
+// @FILE [tag: parse, formats] [description: Implementation of parse formats functionality] [name: gd_parse_formats.cpp] [type: source]
 /**
  * @file gd_parse_formats.cpp
  */

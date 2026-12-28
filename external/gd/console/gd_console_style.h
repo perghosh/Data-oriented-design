@@ -1,3 +1,4 @@
+// @FILE [tag: console, style] [description: Declarations for console style functionality] [name: gd_console_style.h] [type: header]
 #pragma once
 #include <cassert>
 #include <cstdint>

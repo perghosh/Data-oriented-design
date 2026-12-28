@@ -1,3 +1,4 @@
+// @FILE [tag: console, print] [description: Declarations for console print functionality] [name: gd_console_print.h] [type: header]
 /**
 * \file gd_console_print.h
 * 

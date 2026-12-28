@@ -1,3 +1,4 @@
+// @FILE [tag: table, index] [description: Table index implementation] [name: gd_table_index.cpp] [type: source]
 #include "gd_table_index.h"
 #include <algorithm>
 

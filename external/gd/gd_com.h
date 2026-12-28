@@ -1,3 +1,4 @@
+// @FILE [tag: com] [description: COM interface declarations] [name: gd_com.h] [type: header]
 #pragma once
 #include <cassert>
 #include <string>

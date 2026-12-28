@@ -1,3 +1,4 @@
+// @FILE [tag: database, io] [description: Implementation of database io functionality] [name: gd_database_io.cpp] [type: source]
 #include "../gd_database_record.h"
 
 #include "gd_database_io.h"

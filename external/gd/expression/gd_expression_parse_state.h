@@ -1,3 +1,4 @@
+// @FILE [tag: expression, parse, state] [description: Declarations for expression parse state functionality] [name: gd_expression_parse_state.h] [type: header]
 /**
  * @file gd_expression_parse_state.h
  * @brief Defines the `state` class and its associated `rule` struct for managing parsing states in expressions.

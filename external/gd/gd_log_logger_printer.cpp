@@ -1,3 +1,4 @@
+// @FILE [tag: log, logger, printer] [description: Default logger printer implementation] [name: gd_log_logger_printer.cpp] [type: source]
 /**
  * \file gd_log_logger_printer.h
  * 

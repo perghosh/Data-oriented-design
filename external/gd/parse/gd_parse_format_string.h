@@ -1,3 +1,4 @@
+// @FILE [tag: parse, format, string] [description: Declarations for parse format string functionality] [name: gd_parse_format_string.h] [type: header]
 /**
  * @file gd_parse_format_string.h
  * @brief 

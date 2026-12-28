@@ -1,3 +1,4 @@
+// @FILE [tag: expression] [description: Declarations for expression functionality] [name: gd_expression.h] [type: header]
 /**
  * @file gd_expression.h
  * @TAG #gd::expression

@@ -1,3 +1,4 @@
+// @FILE [tag: strings] [description: String container implementation] [name: gd_strings.cpp] [type: source]
 #include "gd_strings.h"
 
 _GD_BEGIN

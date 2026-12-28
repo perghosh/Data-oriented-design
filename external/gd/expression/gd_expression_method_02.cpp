@@ -1,3 +1,4 @@
+// @FILE [tag: expression, method, 02] [description: Implementation of expression method 02 functionality] [name: gd_expression_method_02.cpp] [type: source]
 #include <algorithm>
 #include <cctype>
 #include <cerrno>

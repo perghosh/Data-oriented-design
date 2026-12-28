@@ -1,3 +1,4 @@
+// @FILE [tag: expression, token] [description: Expression token implementation] [name: gd_expression_token.cpp] [type: source]
 /**
  * @file gd_expression_token.cpp
  * @brief Token implementations for expression parsing and evaluation

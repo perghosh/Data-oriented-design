@@ -1,3 +1,4 @@
+// @FILE [tag: com, server] [description: Declarations for com server functionality] [name: gd_com_server.h] [type: header]
 #pragma once
 
 #include <cassert>

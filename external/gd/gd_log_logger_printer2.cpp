@@ -1,3 +1,4 @@
+// @FILE [tag: log, logger, printer2] [description: Alternative logger printer implementation] [name: gd_log_logger_printer2.cpp] [type: source]
 #include <chrono>
 #ifdef _MSC_VER
 #  include "io.h"

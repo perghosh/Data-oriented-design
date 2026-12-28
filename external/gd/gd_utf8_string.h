@@ -1,3 +1,4 @@
+// @FILE [tag: utf8, string] [description: UTF-8 string declarations] [name: gd_utf8_string.h] [type: header]
 #pragma once
 
 #include <cassert>

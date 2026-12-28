@@ -1,3 +1,4 @@
+// @FILE [tag: io, archive, stream] [description: Declarations for io archive stream functionality] [name: gd_io_archive_stream.h] [type: header]
 #pragma once
 
 #include <fstream>

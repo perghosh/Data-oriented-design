@@ -1,3 +1,4 @@
+// @FILE [tag: file, rotate] [description: Log file rotation declarations] [name: gd_file_rotate.h] [type: header]
 /**
  * \file gd_file_rotate.h
  * 

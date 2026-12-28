@@ -1,3 +1,4 @@
+// @FILE [tag: expression, code] [description: Implementation of expression code functionality] [name: gd_expression_code.cpp] [type: source]
 /**
  * @file gd_expression_code.cpp
  * @brief Implementation of the flat-bytecode program container `code`.

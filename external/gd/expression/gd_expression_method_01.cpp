@@ -1,3 +1,4 @@
+// @FILE [tag: expression, method, 01] [description: Implementation of expression method 01 functionality] [name: gd_expression_method_01.cpp] [type: source]
 #include <algorithm>
 #include <cmath>
 

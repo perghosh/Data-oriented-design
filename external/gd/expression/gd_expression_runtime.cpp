@@ -1,3 +1,4 @@
+// @FILE [tag: expression, runtime] [description: Implementation of expression runtime functionality] [name: gd_expression_runtime.cpp] [type: source]
 #include <cstring>
 
 #include "gd_expression_runtime.h"

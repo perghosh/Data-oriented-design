@@ -1,3 +1,4 @@
+// @FILE [tag: console] [description: Implementation of console console functionality] [name: gd_console_console.cpp] [type: source]
 /**
 * \file gd_console_console.cpp
 */

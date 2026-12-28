@@ -1,3 +1,4 @@
+// @FILE [tag: io, keyboard] [description: Declarations for io keyboard functionality] [name: gd_io_keyboard.h] [type: header]
 #pragma once
 
 #ifdef _WIN32

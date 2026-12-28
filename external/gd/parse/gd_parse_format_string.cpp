@@ -1,3 +1,4 @@
+// @FILE [tag: parse, format, string] [description: Implementation of parse format string functionality] [name: gd_parse_format_string.cpp] [type: source]
 #include "gd_parse_format_string.h"
 
 

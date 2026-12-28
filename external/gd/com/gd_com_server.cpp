@@ -1,3 +1,4 @@
+// @FILE [tag: com, server] [description: Implementation of com server functionality] [name: gd_com_server.cpp] [type: source]
 #include <algorithm>
 #include <array>
 #include <variant>

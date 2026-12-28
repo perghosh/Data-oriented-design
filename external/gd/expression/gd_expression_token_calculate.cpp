@@ -1,3 +1,4 @@
+// @FILE [tag: expression, token, calculate] [description: Implementation of expression token calculate functionality] [name: gd_expression_token_calculate.cpp] [type: source]
 
 
 // ============================================================================

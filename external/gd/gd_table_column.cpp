@@ -1,3 +1,4 @@
+// @FILE [tag: table, column] [description: Table column implementation] [name: gd_table_column.cpp] [type: source]
 #include "gd_table_column.h"
 
 #if defined( __clang__ )

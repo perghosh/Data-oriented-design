@@ -1,3 +1,4 @@
+// @FILE [tag: table, arguments] [description: Table argument and metadata implementation] [name: gd_table_arguments.cpp] [type: source]
 #include "gd_utf8.h"
 #include "gd_variant.h"
 

@@ -1,3 +1,4 @@
+// @FILE [tag: io, repository, stream] [description: Implementation of io repository stream functionality] [name: gd_io_repository_stream.cpp] [type: source]
 /**
 * @file gd_io_repository_stream.cpp
 * @brief Implements the repository class for managing file-based repositories.

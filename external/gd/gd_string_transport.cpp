@@ -1,3 +1,4 @@
+// @FILE [tag: string, transport] [description: Transport wrapper implementation for strings] [name: gd_string_transport.cpp] [type: source]
 #include "gd_string_transport.h"
 
 _GD_BEGIN

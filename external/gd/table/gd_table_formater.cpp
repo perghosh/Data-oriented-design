@@ -1,3 +1,4 @@
+// @FILE [tag: table, formater] [description: Implementation of table formater functionality] [name: gd_table_formater.cpp] [type: source]
 #include "../gd_table_aggregate.h"
 
 #include "gd_table_formater.h"

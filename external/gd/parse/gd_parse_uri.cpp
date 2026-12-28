@@ -1,3 +1,4 @@
+// @FILE [tag: parse, uri] [description: Implementation of parse uri functionality] [name: gd_parse_uri.cpp] [type: source]
 #include "gd_parse_uri.h"
 #include "../gd_utf8.h"
 

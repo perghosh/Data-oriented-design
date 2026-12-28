@@ -1,3 +1,4 @@
+// @FILE [tag: io, keyboard] [description: Implementation of io keyboard functionality] [name: gd_io_keyboard.cpp] [type: source]
 #include "gd_io_keyboard.h"
 
 _GD_IO_BEGIN

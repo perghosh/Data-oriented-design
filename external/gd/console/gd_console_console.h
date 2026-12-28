@@ -1,3 +1,4 @@
+// @FILE [tag: console] [description: Declarations for console console functionality] [name: gd_console_console.h] [type: header]
 /**
  * \file gd_console_console.h
  */

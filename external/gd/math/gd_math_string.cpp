@@ -1,3 +1,4 @@
+// @FILE [tag: math, string] [description: Implementation of math string functionality] [name: gd_math_string.cpp] [type: source]
 #include <algorithm>
 #include <array>
 #include <sstream>

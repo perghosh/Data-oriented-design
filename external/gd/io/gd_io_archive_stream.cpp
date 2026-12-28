@@ -1,3 +1,4 @@
+// @FILE [tag: io, archive, stream] [description: Implementation of io archive stream functionality] [name: gd_io_archive_stream.cpp] [type: source]
 
 #include "gd_io_archive_stream.h"
 

@@ -1,3 +1,4 @@
+// @FILE [tag: file, rotate] [description: Log file rotation implementation] [name: gd_file_rotate.cpp] [type: source]
 /**
  * \file gd_file_rotate.cpp
  * 

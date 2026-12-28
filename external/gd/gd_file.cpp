@@ -1,3 +1,4 @@
+// @FILE [tag: file] [description: File system utility implementation] [name: gd_file.cpp] [type: source]
 #include <stdio.h>
 
 #include <cerrno>

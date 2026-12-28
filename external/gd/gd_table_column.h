@@ -1,3 +1,4 @@
+// @FILE [tag: table, column] [description: Table column declarations] [name: gd_table_column.h] [type: header]
 #pragma once
 
 #include <algorithm>

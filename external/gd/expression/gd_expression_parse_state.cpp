@@ -1,3 +1,4 @@
+// @FILE [tag: expression, parse, state] [description: Implementation of expression parse state functionality] [name: gd_expression_parse_state.cpp] [type: source]
 /**
  * @file gd_expression_parse_state.cpp
  */

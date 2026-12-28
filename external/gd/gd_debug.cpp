@@ -1,3 +1,4 @@
+// @FILE [tag: debug] [description: Debug utility implementation] [name: gd_debug.cpp] [type: source]
 #include <cstdint>
 
 #include "gd_debug.h"

@@ -1,3 +1,4 @@
+// @FILE [tag: utf8, 2] [description: Additional UTF-8 utility declarations] [name: gd_utf8_2.h] [type: header]
 /*
 * @brief `gd_utf8_2.h` iextends methods found in `gd_utf8.hpp`
 * 

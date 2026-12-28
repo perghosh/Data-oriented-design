@@ -1,3 +1,4 @@
+// @FILE [tag: database, record] [description: Database record implementation] [name: gd_database_record.cpp] [type: source]
 #include "gd_database_record.h"
 
 _GD_DATABASE_BEGIN

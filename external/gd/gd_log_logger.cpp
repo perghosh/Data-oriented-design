@@ -1,3 +1,4 @@
+// @FILE [tag: log, logger] [description: Core logger implementation] [name: gd_log_logger.cpp] [type: source]
 #include <cassert>
 #include <cstdarg>
 #include <chrono>

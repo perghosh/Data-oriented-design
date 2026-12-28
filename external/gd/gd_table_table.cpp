@@ -1,3 +1,4 @@
+// @FILE [tag: table] [description: Table container implementation] [name: gd_table_table.cpp] [type: source]
 /**
  * @file gd_table_table.cpp
  * @brief Implementation of the table class

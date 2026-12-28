@@ -1,3 +1,4 @@
+// @FILE [tag: database, sqlite] [description: SQLite database implementation] [name: gd_database_sqlite.cpp] [type: source]
 #ifdef GD_DATABASE_SQLITE_USE
 
 #include <vector>

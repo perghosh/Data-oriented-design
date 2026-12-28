@@ -1,3 +1,4 @@
+// @FILE [tag: table, column, buffer] [description: Column buffer table implementation] [name: gd_table_column-buffer.cpp] [type: source]
 /**
  * @file gd_table_column-buffer.cpp
  * @brief Implementation of the column buffer for tables

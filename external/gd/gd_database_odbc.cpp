@@ -1,3 +1,4 @@
+// @FILE [tag: database, odbc] [description: ODBC database implementation] [name: gd_database_odbc.cpp] [type: source]
 #ifdef GD_DATABASE_ODBC_USE
 
 #include "gd_utf8_2.h"

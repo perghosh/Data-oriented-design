@@ -1,3 +1,4 @@
+// @FILE [tag: expression, token] [description: Expression token declarations] [name: gd_expression_token.h] [type: header]
 /**
  * @file gd_expression_token.h
  * @brief Token item struct, definitions for expression parsing and evaluation using tokens

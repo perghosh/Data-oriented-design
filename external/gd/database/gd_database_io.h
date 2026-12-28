@@ -1,3 +1,4 @@
+// @FILE [tag: database, io] [description: Declarations for database io functionality] [name: gd_database_io.h] [type: header]
 #pragma once
 
 #include <cassert>

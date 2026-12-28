@@ -1,3 +1,4 @@
+// @FILE [tag: console, print] [description: Implementation of console print functionality] [name: gd_console_print.cpp] [type: source]
 #include "../gd_debug.h"
 #include "gd_console_print.h"
 

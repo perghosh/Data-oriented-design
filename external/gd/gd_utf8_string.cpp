@@ -1,3 +1,4 @@
+// @FILE [tag: utf8, string] [description: UTF-8 string implementation] [name: gd_utf8_string.cpp] [type: source]
 /*
 ## Overview
 | Name | Description |

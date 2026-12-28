@@ -1,3 +1,4 @@
+// @FILE [tag: expression] [description: Implementation of expression functionality] [name: gd_expression.cpp] [type: source]
 /**
  * @file gd_expression.cpp
  *
