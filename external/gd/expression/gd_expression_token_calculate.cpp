@@ -13,23 +13,6 @@
 //                                only appended), and the tokens are not shared between threads.
 // ============================================================================
 
-// ----------------------------------------------------------------------------
-// ## Header additions
-// ----------------------------------------------------------------------------
-//
-// gd_expression.h, next to tag_namespace / tag_error:
-//    struct tag_optimize {};
-//
-// gd_expression_token.h, inside struct token, next to the other calculate_s:
-//    static std::pair<bool, std::string> calculate_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_, tag_optimize);
-//    template<bool OPTIMIZE>
-//    static std::pair<bool, std::string> calculate_t_s(const std::vector<token>& vectorToken, vector_local<value, 8>* pvectorReturn, runtime& runtime_);
-//    template<typename STACK>
-//    static std::pair<bool, std::string> call_method_s(const method* pmethod_, const token& token_, runtime& runtime_, STACK& stackValue, std::vector<value>& vectorArguments);
-//
-// Also: #include <limits> in the .cpp, and rename set_variable_index to set_index (it is
-// now used for operator codes too), or keep the name and ignore the comment.
-
 #include <array>
 #include <memory_resource>
 #include <stack>
