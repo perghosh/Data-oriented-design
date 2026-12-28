@@ -269,6 +269,58 @@ TEST_CASE("[log] severity convenience methods", "[log]")
    REQUIRE(loggerBasic.messages()[8]["retry"].as_uint() == 3);
 }
 
+TEST_CASE("[log] named fields preserve boolean types", "[log]")
+{
+   using gd::log::severity;
+   gd::log::basic_logger<> loggerBasic;
+
+   loggerBasic.error().field("ok", true);
+   loggerBasic.error().fields("ok", true, "count", 3);
+   loggerBasic.log<severity::error>().field("ok", true);
+   loggerBasic.log<severity::error>().fields("ok", false, "count", 3);
+
+   REQUIRE( loggerBasic.size() == 4 );
+   for( const auto& argumentsMessage : loggerBasic.messages() )
+   {
+      REQUIRE( argumentsMessage["ok"].is_bool() );
+   }
+   REQUIRE( loggerBasic.messages()[0]["ok"].as_bool() );
+   REQUIRE( loggerBasic.messages()[1]["ok"].as_bool() );
+   REQUIRE( loggerBasic.messages()[1]["count"].as_int() == 3 );
+   REQUIRE( loggerBasic.messages()[2]["ok"].as_bool() );
+   REQUIRE_FALSE( loggerBasic.messages()[3]["ok"].as_bool() );
+   REQUIRE( loggerBasic.messages()[3]["count"].as_int() == 3 );
+}
+
+TEST_CASE("[log] builders copy temporary field names before commit", "[log]")
+{
+   using gd::log::severity;
+   gd::log::basic_logger<> loggerBasic;
+
+   const auto appendFields = [](auto&& message_)
+   {
+      message_.field(std::string{"temporary direct field name"}, 1);
+      message_.fields(std::string{"temporary variadic field name"}, 2, std::string{"temporary second variadic field name"}, 3);
+      message_.fields({std::string{"temporary single pair field name"}, 4});
+      message_.fields({std::string{"temporary first pair field name"}, 5}, {std::string{"temporary second pair field name"}, 6});
+      message_.commit();
+   };
+
+   appendFields(loggerBasic.error());
+   appendFields(loggerBasic.log<severity::error>());
+
+   REQUIRE( loggerBasic.size() == 2 );
+   for( const auto& argumentsMessage : loggerBasic.messages() )
+   {
+      REQUIRE( argumentsMessage["temporary direct field name"].as_int() == 1 );
+      REQUIRE( argumentsMessage["temporary variadic field name"].as_int() == 2 );
+      REQUIRE( argumentsMessage["temporary second variadic field name"].as_int() == 3 );
+      REQUIRE( argumentsMessage["temporary single pair field name"].as_int() == 4 );
+      REQUIRE( argumentsMessage["temporary first pair field name"].as_int() == 5 );
+      REQUIRE( argumentsMessage["temporary second pair field name"].as_int() == 6 );
+   }
+}
+
 TEST_CASE("[log] compile-time severity comma stream", "[log]")
 {
    gd::log::basic_logger<gd::log::severity::verbose> loggerBasic;

@@ -327,7 +327,7 @@ public:
 
    /**
     * @brief Append a named typed value to the message.
-    * @param stringName name exposed to the dump callback
+    * @param stringName name copied into the message during the call
     * @param value_ value supported by gd::argument::arguments
     * @return reference to this builder
     */
@@ -372,6 +372,7 @@ public:
 
    /**
     * @brief Append name-value pairs to the message.
+    * @details Field names are copied during the call.
     * @tparam NAME field name type convertible to std::string_view
     * @tparam VALUE field value type accepted by gd::argument::arguments
     * @tparam REST remaining name-value pairs
@@ -384,11 +385,13 @@ public:
 
    /**
     * @brief Append one named variant field using pair syntax.
+    * @details The name is copied during the call; the pair must not already hold dangling views.
     * @param pairField name and value to append
     * @return reference to this builder
     */
    message& fields(std::pair<std::string_view, gd::variant_view> pairField);
-   /// @brief Append two named variant fields in the given order.
+   /// @brief Append two named variant fields in order, copying their names during the call.
+   /// @see fields(std::pair<std::string_view, gd::variant_view>)
    message& fields(std::pair<std::string_view, gd::variant_view> pairField,
       std::pair<std::string_view, gd::variant_view> restPairField);
 
@@ -712,7 +715,7 @@ public:
       return *this;
    }
 
-   /// @brief Append a named typed value to the message.
+   /// @brief Append a named typed value, copying the field name during the call.
    template<typename VALUE> requires internal::basic_field_value<VALUE>
    basic_logger_message& field(std::string_view stringName, VALUE&& value_)
    {
@@ -737,6 +740,7 @@ public:
 
    /**
     * @brief Append name-value pairs to the message.
+    * @details Field names are copied during the call.
     * @tparam NAME field name type convertible to std::string_view
     * @tparam VALUE field value type accepted by gd::argument::arguments
     * @tparam REST remaining name-value pairs
@@ -752,14 +756,16 @@ public:
       return *this;
    }
 
-   /// @brief Append name-value pairs using pair syntax.
+   /// @brief Append one named variant field, copying its name during the call.
+   /// @details The pair must not already hold dangling views.
    basic_logger_message& fields(std::pair<std::string_view, gd::variant_view> pairField)
    {
       if( m_bActive == true ) m_argumentsMessage.append_argument(pairField.first, pairField.second);
       return *this;
    }
 
-   /// @brief Append two named variant fields in the given order.
+   /// @brief Append two named variant fields in order, copying their names during the call.
+   /// @see fields(std::pair<std::string_view, gd::variant_view>)
    basic_logger_message& fields(std::pair<std::string_view, gd::variant_view> pairField,
       std::pair<std::string_view, gd::variant_view> restPairField)
    {
