@@ -512,3 +512,59 @@ TEST_CASE("[log] CSV preserves quotes and newlines and appends selected named co
    optionsCsv.set_delimiter('\n');
    REQUIRE_THROWS_AS( gd::log::csv_header_g(optionsCsv), std::invalid_argument );
 }
+
+TEST_CASE("[log] CSV dump prints header and records to the terminal", "[log]")
+{
+   using gd::log::severity;
+   std::ostringstream ostreamOutput;
+   gd::log::csv_options optionsCsv;
+   optionsCsv.set_fields({ "service", "duration_ms", "missing" });
+
+   ostreamOutput << gd::log::csv_header_g(optionsCsv) << '\n';
+   gd::log::basic_logger<> loggerBasic;
+   loggerBasic.set_callback(gd::log::csv_callback_g(ostreamOutput, optionsCsv));
+   loggerBasic.information().field("service", "api").field("duration_ms", 42) << "request complete";
+   loggerBasic.error().field("service", "worker").field("duration_ms", 815) << "job failed";
+
+   REQUIRE( loggerBasic.size() == 2 );
+   REQUIRE( loggerBasic.dump() == 2 );
+   REQUIRE( loggerBasic.empty() );
+
+   const auto stringOutput = ostreamOutput.str();
+   std::cout << "\nCSV log dump:\n" << stringOutput << std::flush;
+   REQUIRE( stringOutput.find("severity,message,service,duration_ms,missing") != std::string::npos );
+   REQUIRE( stringOutput.find("api") != std::string::npos );
+   REQUIRE( stringOutput.find("worker") != std::string::npos );
+   REQUIRE( stringOutput.find("job failed") != std::string::npos );
+}
+
+TEST_CASE("[log] terminal dump prints aligned formatted records", "[log]")
+{
+   using gd::log::severity;
+   std::ostringstream ostreamOutput;
+   gd::log::terminal_options optionsTerminal;
+   optionsTerminal.set_severity_column(2);
+   optionsTerminal.set_severity_width(11);
+   optionsTerminal.set_message_gap(2);
+   optionsTerminal.set_argument_separator(" | ");
+   optionsTerminal.set_color_enabled(true);
+
+   gd::log::basic_logger<> loggerBasic;
+   loggerBasic.set_callback(gd::log::terminal_callback_g(ostreamOutput, optionsTerminal));
+   loggerBasic.warning().field("component", "cache") << "cache miss", 5;
+   loggerBasic.error().field("component", "worker") << "retry exhausted", 3;
+   loggerBasic.information().field("component", "api") << "request complete", 200;
+
+   REQUIRE( loggerBasic.size() == 3 );
+   REQUIRE( loggerBasic.dump() == 3 );
+   REQUIRE( loggerBasic.empty() );
+
+   const auto stringOutput = ostreamOutput.str();
+   std::cout << "\nFormatted terminal log dump:\n" << stringOutput << std::flush;
+   REQUIRE( stringOutput.find("\x1b[33mwarning\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[31merror\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("\x1b[32minformation\x1b[0m") != std::string::npos );
+   REQUIRE( stringOutput.find("cache miss | 5") != std::string::npos );
+   REQUIRE( stringOutput.find("retry exhausted | 3") != std::string::npos );
+   REQUIRE( stringOutput.find("request complete | 200") != std::string::npos );
+}
