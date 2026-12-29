@@ -80,6 +80,21 @@ class message;
 template<typename LOGGER>
 class basic_logger_message;
 
+/**
+ * @brief Specialize to log a type that has no to_string() member, for example a type you don't own.
+ * @tparam VALUE custom value type, without cv or reference qualifiers
+ *
+ * @code
+ * template<>
+ * struct gd::log::value_adapter<MyType>
+ * {
+ *    static std::string convert(const MyType& value_) { return value_.name(); }
+ * };
+ * @endcode
+ */
+template<typename VALUE>
+struct value_adapter {};
+
 /** --------------------------------------------------------------------------
  * @brief Converts a severity name to a severity value for string-based logger access.
  * @tparam LOGGER logger type, may be specialized for application-specific names
@@ -107,11 +122,26 @@ struct severity_mapper
 namespace internal
 {
 
+/**
+ * @brief Turn a value into what gets stored: value_adapter result, to_string() result, or the value itself.
+ * @param value_ value passed to the logger
+ * @return converted value, or value_ unchanged
+ */
+template<typename VALUE>
+decltype(auto) loggable(VALUE&& value_)
+{
+   using adapter_type = value_adapter<std::remove_cvref_t<VALUE>>;
+
+   if constexpr( requires { adapter_type::convert(value_); } ) return adapter_type::convert(value_);
+   else if constexpr( requires { value_.to_string(); } ) return value_.to_string();
+   else return std::forward<VALUE>(value_);
+}
+
 /// @brief Accept values supported by the argument buffer, including native booleans.
 template<typename VALUE>
 concept basic_value = std::same_as<std::remove_cvref_t<VALUE>, bool> || requires(gd::argument::arguments& argumentsValue, VALUE&& value_)
 {
-   argumentsValue.append(std::forward<VALUE>(value_));
+   argumentsValue.append(loggable(std::forward<VALUE>(value_)));
 };
 
 /**
@@ -129,7 +159,7 @@ void append_value(gd::argument::arguments& argumentsMessage, VALUE&& value_)
       argumentsMessage.append(gd::argument::arguments::eTypeNumberBool,
          reinterpret_cast<gd::argument::arguments::const_pointer>(&bValue), sizeof(bool));
    }
-   else argumentsMessage.append(std::forward<VALUE>(value_));
+   else argumentsMessage.append(loggable(std::forward<VALUE>(value_)));
 }
 
 /** ---------------------------------------------------------------------------
@@ -139,7 +169,7 @@ void append_value(gd::argument::arguments& argumentsMessage, VALUE&& value_)
 template<typename VALUE>
 concept basic_field_value = requires(gd::argument::arguments& argumentsValue, VALUE&& value_)
 {
-   argumentsValue.append(std::string_view{}, std::forward<VALUE>(value_));
+   argumentsValue.append(std::string_view{}, loggable(std::forward<VALUE>(value_)));
 };
 
 /** ---------------------------------------------------------------------------
@@ -719,7 +749,7 @@ public:
    template<typename VALUE> requires internal::basic_field_value<VALUE>
    basic_logger_message& field(std::string_view stringName, VALUE&& value_)
    {
-      if( m_bActive == true ) m_argumentsMessage.append(stringName, std::forward<VALUE>(value_));
+      if( m_bActive == true ) m_argumentsMessage.append(stringName, internal::loggable(std::forward<VALUE>(value_)));
       return *this;
    }
 
@@ -848,7 +878,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::field(std:
 {
    if constexpr( enabled_s == true )
    {
-      m_messagedata.append(stringName, std::forward<VALUE>(value_));
+      m_messagedata.append(stringName, internal::loggable(std::forward<VALUE>(value_)));
    }
 
    return *this;

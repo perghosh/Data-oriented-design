@@ -13,6 +13,54 @@
 #include <thread>
 #include <vector>
 
+namespace
+{
+struct CLogText
+{
+   std::string to_string() const { return "custom text"; }
+};
+
+struct CLogNumber
+{
+   operator int() const { return 42; }
+};
+}
+
+namespace gd::log
+{
+template<>
+struct value_adapter<std::vector<std::string>>
+{
+   static std::string convert(const std::vector<std::string>& vectorString)
+   {
+      std::string stringResult;
+      for( const std::string& stringValue : vectorString )
+      {
+         if( stringResult.empty() == false ) stringResult += ", ";
+         stringResult += stringValue;
+      }
+      return stringResult;
+   }
+};
+}
+
+TEST_CASE("[log] custom types", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::fatal> loggerBasic;
+
+   const std::vector<std::string> vectorString = { "first", "second" };
+   loggerBasic.log<gd::log::severity::fatal>() << CLogText{} << CLogNumber{} << vectorString;
+   loggerBasic.log<gd::log::severity::fatal>().field("text", CLogText{}).field("items", vectorString);
+
+   REQUIRE( loggerBasic.size() == 2 );
+   REQUIRE( loggerBasic.messages()[0][1].as_string() == "custom text" );
+   REQUIRE( loggerBasic.messages()[0][2].as_int() == 42 );
+   REQUIRE( loggerBasic.messages()[0][3].as_string() == "first, second" );
+   REQUIRE( loggerBasic.messages()[1]["text"].as_string() == "custom text" );
+   REQUIRE( loggerBasic.messages()[1]["items"].as_string() == "first, second" );
+}
+
+
 TEST_CASE("[log] basic logger fatal accepts fatal only", "[log]")
 {
    gd::log::basic_logger<gd::log::severity::fatal> loggerBasic;
