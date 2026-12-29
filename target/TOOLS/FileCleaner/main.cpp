@@ -18,8 +18,10 @@ namespace
    {
       win32_leak_check_()
       {
-         const int iDebugFlags = _CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);
+         //const int iDebugFlags = _CrtSetDbgFlag( _CRTDBG_REPORT_FLAG );
+         const int iDebugFlags = _CrtSetDbgFlag(_CRTDBG_REPORT_FLAG| _CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF );
          _CrtSetDbgFlag(iDebugFlags | _CRTDBG_ALLOC_MEM_DF);
+         //_CrtSetBreakAlloc( 3221 );
       }
    };
 

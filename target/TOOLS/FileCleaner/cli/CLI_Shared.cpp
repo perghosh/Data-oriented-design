@@ -153,16 +153,26 @@ std::pair<bool, std::string> SHARED_ReadHarvestSetting_g( const gd::cli::options
 /// @brief Overloaded version of SHARED_ReadHarvestSetting_g for non-shared arguments
 std::pair<bool, std::string> SHARED_ReadHarvestSetting_g( const gd::cli::options& options_, gd::argument::arguments& arguments_, CDocument* pdocument)
 {                                                                                                  assert( pdocument != nullptr );
-
    // ## Source option .......................................................
 
    unsigned uRecursive = 0; // default recursive value (current folder)
+   std::string stringFilter; // Filter fo match files against
 
-   std::string stringSourceOriginal = options_["source"].as_string();         // get source folders
-   if( stringSourceOriginal.empty() == true )                                 // if empty then filter might hold source folders (hacks for some commands, wher filter and source are same)
+   std::string stringSourceOriginal = options_["source"].as_string();          // get source folders
+   if( stringSourceOriginal.empty() == true )                                  // if empty then filter might hold source folders (hacks for some commands, wher filter and source are same)
    { 
       stringSourceOriginal = options_["filter"].as_string(); 
-      if( gd::math::string::compare_any( stringSourceOriginal, { "*", "**", ".." }) == true ) { stringSourceOriginal = "."; uRecursive = 16; }
+
+      // ## Check if single file, if file then this is the only file to work on
+      if( std::filesystem::exists( stringSourceOriginal ) == true )
+      {
+         uRecursive = 0;
+         // ### extract filename and path
+         std::filesystem::path pathSource( stringSourceOriginal );
+         stringSourceOriginal = pathSource.parent_path().string();            // get parent path
+         stringFilter = pathSource.filename().string();                       // get filename and set it as filter
+      }
+      else if( gd::math::string::compare_any( stringSourceOriginal, { "*", "**", ".." }) == true ) { stringSourceOriginal = "."; uRecursive = 16; }
       else { stringSourceOriginal = "."; }
    }
 
@@ -189,7 +199,7 @@ std::pair<bool, std::string> SHARED_ReadHarvestSetting_g( const gd::cli::options
 
    // ## Filter option .......................................................
 
-   std::string stringFilter = options_["filter"].as_string();
+   if(stringFilter.empty() == true) { stringFilter = options_["filter"].as_string(); }
    if( stringFilter.empty() == true || stringFilter == "." )
    {
       stringFilter = "*.*";                                                   // all files

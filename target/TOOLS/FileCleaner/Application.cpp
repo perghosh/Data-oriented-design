@@ -3995,6 +3995,13 @@ std::pair<bool, std::string> CApplication::ExitWindows_s()
 
    papplication_g->PROPERTY_Add("WINDOWS", false );
 
+#ifdef GD_LOG_SIMPLE
+   gd::log::logger<0>* plogger = gd::log::get_s();
+   plogger->clear();                                                          // Clear the logger to ensure no further logging occurs after exit
+   assert( plogger->printer_size() == 0 );
+#endif
+
+
    return {true, ""};
 }
 

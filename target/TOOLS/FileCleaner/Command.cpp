@@ -251,7 +251,7 @@ std::pair<bool, std::string> FILES_Harvest_g( const std::string& stringPath, con
 
 std::pair<bool, std::string> FILES_Harvest_g(const gd::argument::arguments& arguments_, gd::table::dto::table* ptable_ )
 {                                                                                                  assert( ptable_ != nullptr );
-bool bIncludeHidden = false;
+   bool bIncludeHidden = false;
    std::string stringPath = arguments_["path"].get_string();
    std::string stringWildcard = arguments_["wildcard"].get_string();
    unsigned uDepth = arguments_["depth"].get_uint();

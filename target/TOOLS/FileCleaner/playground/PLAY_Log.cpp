@@ -24,6 +24,16 @@ struct CLogNumber
 {
    operator int() const { return 42; }
 };
+
+struct CStreamText
+{
+   int m_iValue;
+};
+
+std::ostream& operator<<(std::ostream& ostreamValue, const CStreamText& streamText)
+{
+   return ostreamValue << "stream " << streamText.m_iValue;
+}
 }
 
 namespace gd::log
@@ -60,6 +70,66 @@ TEST_CASE("[log] custom types", "[log]")
    REQUIRE( loggerBasic.messages()[1]["items"].as_string() == "first, second" );
 }
 
+
+TEST_CASE("[log] ostringstream and stream operator values", "[log]")
+{
+   gd::log::basic_logger<> loggerBasic;
+   std::ostringstream ostreamText;
+   ostreamText << "buffer " << 42;
+
+   loggerBasic.log<gd::log::severity::error>() << ostreamText;
+   loggerBasic.log<gd::log::severity::error>() << CStreamText{7};
+   loggerBasic.log<gd::log::severity::error>() << 5 << true;
+
+   REQUIRE(loggerBasic.size() == 3);
+   REQUIRE(loggerBasic.messages()[0][1].as_string() == "buffer 42");
+   REQUIRE(loggerBasic.messages()[1][1].as_string() == "stream 7");
+   REQUIRE(loggerBasic.messages()[2][1].is_number());
+   REQUIRE(loggerBasic.messages()[2][2].is_bool());
+}
+
+TEST_CASE("[log] print and println use std::format syntax", "[log]")
+{
+   gd::log::basic_logger<> loggerBasic;
+
+   loggerBasic.error().print("plain {{}}");
+   loggerBasic.error().print("value {} {}", 42, "text");
+   loggerBasic.error().print(gd::log::key("named"), "id {:03}", 7);
+   loggerBasic.error().println("line {}", 1);
+   loggerBasic.error().println(gd::log::key("line"), "x");
+
+   REQUIRE(loggerBasic.size() == 5);
+   REQUIRE(loggerBasic.messages()[0][1].as_string() == "plain {}");
+   REQUIRE(loggerBasic.messages()[1][1].as_string() == "value 42 text");
+   REQUIRE(loggerBasic.messages()[2]["named"].as_string() == "id 007");
+   REQUIRE(loggerBasic.messages()[3][1].as_string() == "line 1\n");
+   REQUIRE(loggerBasic.messages()[4]["line"].as_string() == "x\n");
+}
+
+TEST_CASE("[log] stream middle object", "[log]")
+{
+   gd::log::basic_logger<> loggerBasic;
+   std::ostringstream ostreamText;
+   ostreamText << "buffer " << 42;
+
+   loggerBasic.log<gd::log::severity::error>() << gd::log::stream() << 1 << 2 << 3;
+   loggerBasic.log<gd::log::severity::error>() << gd::log::stream() << ostreamText << ' ' << CStreamText{7};
+   loggerBasic.error() << gd::log::stream("named") << "value " << 5;
+
+   REQUIRE(loggerBasic.size() == 3);
+   REQUIRE(loggerBasic.messages()[0][1].as_string() == "123");
+   REQUIRE(loggerBasic.messages()[1][1].as_string() == "buffer 42 stream 7");
+   REQUIRE(loggerBasic.messages()[2]["named"].as_string() == "value 5");
+}
+
+TEST_CASE("[log] stream middle object is removed when disabled", "[log]")
+{
+   gd::log::basic_logger<gd::log::severity::fatal> loggerBasic;
+
+   loggerBasic.log<gd::log::severity::error>() << gd::log::stream() << 1 << 2;
+   loggerBasic.log<gd::log::severity::error>().println("ignored {}", 1);
+   REQUIRE(loggerBasic.size() == 0);
+}
 
 TEST_CASE("[log] basic logger fatal accepts fatal only", "[log]")
 {

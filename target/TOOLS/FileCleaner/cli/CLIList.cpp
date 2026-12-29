@@ -103,8 +103,9 @@ std::pair<bool, std::string> List_g(gd::cli::options* poptionsList, CDocument* p
  * @param pdocument Pointer to a CDocument object used for file harvesting, filtering, and result output.
  * @return A std::pair where the first element is a boolean indicating success (true) or failure (false), and the second element is a string containing an error message if the operation failed, or an empty string on success.
  @API [tag: pattern] [description: search for pattern in files] [jump: pattern__]*/
-std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList, CDocument* pdocument)
-{                                                                                                  assert( poptionsList != nullptr ); assert( pdocument != nullptr );
+std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList, CDocument* pdocument )
+{
+   assert( poptionsList != nullptr ); assert( pdocument != nullptr );
    size_t uSearchPatternCount = 0; // count of patterns to search for
    const gd::cli::options& options_ = *poptionsList;
 
@@ -114,9 +115,10 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
    int iRecursive = argumentsFileHarvest["depth"].as_int();
 
    std::string stringSource = argumentsFileHarvest["source"].as_string();
-   CApplication::PreparePath_s(stringSource);                                 // if source is empty then set it to current path, otherwise prepare it
+   CApplication::PreparePath_s( stringSource );                                 // if source is empty then set it to current path, otherwise prepare it
 
-   std::string stringFilter = options_["filter"].as_string();
+   std::string stringFilter = argumentsFileHarvest["filter"].as_string();
+   if( stringFilter.empty() == true ) {stringFilter = options_["filter"].as_string(); assert( stringFilter.empty() == false ); } // if filter is empty then get it from options
 
    gd::argument::shared::arguments argumentsPath({ {"source", stringSource}, {"recursive", iRecursive} });
    std::string stringPathFilter = options_["path-filter"].as_string();

@@ -41,11 +41,14 @@
 
 #include <concepts>
 #include <cstddef>
+#include <format>
 #include <functional>
 #include <mutex>
+#include <sstream>
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace gd::log
@@ -79,6 +82,57 @@ class message;
 
 template<typename LOGGER>
 class basic_logger_message;
+
+/// @brief Name for a field added with print or println, for example `print(gd::log::key("user"), "id {}", 5)`.
+struct key { std::string_view m_stringName; };
+
+/// @brief Marker that starts stream formatting: `log<severity::error>() << gd::log::stream() << 1 << 2;`. Optional field name.
+struct stream { std::string_view m_stringName = {}; };
+
+/**
+ * @brief Middle object that collects `operator<<` values into one text and adds it to the message when destroyed.
+ * @tparam MESSAGE message builder that receives the text
+ * @tparam bEnabled false makes the object do nothing so disabled severities cost nothing
+ */
+template<typename MESSAGE, bool bEnabled = true>
+class stream_buffer
+{
+public:
+   stream_buffer(MESSAGE& message_, std::string_view stringName): m_pmessage(&message_), m_stringName(stringName) {}
+   stream_buffer(const stream_buffer&) = delete;
+   stream_buffer& operator=(const stream_buffer&) = delete;
+
+   ~stream_buffer()
+   {
+      if constexpr( bEnabled == true )
+      {
+         try
+         {
+            const std::string stringText = m_ostream.str();
+            if( m_stringName.empty() == true ) m_pmessage->append(stringText);
+            else m_pmessage->field(m_stringName, stringText);
+         }
+         catch( ... ) {}
+      }
+   }
+
+   /// @brief Stream any value that has operator<< for std::ostream, or an ostringstream.
+   template<typename VALUE>
+   stream_buffer& operator<<(VALUE&& value_)
+   {
+      if constexpr( bEnabled == true )
+      {
+         if constexpr( std::same_as<std::remove_cvref_t<VALUE>, std::ostringstream> ) m_ostream << value_.str();
+         else m_ostream << std::forward<VALUE>(value_);
+      }
+      return *this;
+   }
+
+private:
+   MESSAGE* m_pmessage;
+   std::string_view m_stringName;
+   std::conditional_t<bEnabled, std::ostringstream, std::monostate> m_ostream;
+};
 
 /**
  * @brief Specialize to log a type that has no to_string() member, for example a type you don't own.
@@ -131,9 +185,18 @@ template<typename VALUE>
 decltype(auto) loggable(VALUE&& value_)
 {
    using adapter_type = value_adapter<std::remove_cvref_t<VALUE>>;
+   using value_type = std::remove_cvref_t<VALUE>;
 
    if constexpr( requires { adapter_type::convert(value_); } ) return adapter_type::convert(value_);
    else if constexpr( requires { value_.to_string(); } ) return value_.to_string();
+   else if constexpr( std::same_as<value_type, bool> || requires(gd::argument::arguments& argumentsValue) { argumentsValue.append(std::forward<VALUE>(value_)); } ) return std::forward<VALUE>(value_);
+   else if constexpr( std::same_as<value_type, std::ostringstream> ) return value_.str();
+   else if constexpr( requires(std::ostringstream& ostreamValue, VALUE&& streamValue) { ostreamValue << std::forward<VALUE>(streamValue); } )
+   {
+      std::ostringstream ostreamValue;
+      ostreamValue << value_;
+      return ostreamValue.str();
+   }
    else return std::forward<VALUE>(value_);
 }
 
@@ -354,6 +417,41 @@ public:
     */
    template<typename VALUE> requires internal::basic_value<VALUE>
    message& append(VALUE&& value_);
+
+   /// @brief Start stream formatting, values after this are collected into one text value.
+   auto operator<<(const stream& stream_) { return stream_buffer<message, enabled_s>(*this, stream_.m_stringName); }
+
+   /// @brief Append text formatted like std::print.
+   template<typename... ARGS>
+   message& print(std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if constexpr( enabled_s == true ) m_messagedata.append(std::string_view(std::format(formatString, std::forward<ARGS>(args_)...)));
+      return *this;
+   }
+
+   /// @brief Append a named text formatted like std::print.
+   template<typename... ARGS>
+   message& print(const key& key_, std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if constexpr( enabled_s == true ) m_messagedata.append(key_.m_stringName, std::string_view(std::format(formatString, std::forward<ARGS>(args_)...)));
+      return *this;
+   }
+
+   /// @brief Append text formatted like std::println, a newline is added.
+   template<typename... ARGS>
+   message& println(std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if constexpr( enabled_s == true ) m_messagedata.append(std::string_view(std::format(formatString, std::forward<ARGS>(args_)...) + '\n'));
+      return *this;
+   }
+
+   /// @brief Append a named text formatted like std::println, a newline is added.
+   template<typename... ARGS>
+   message& println(const key& key_, std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if constexpr( enabled_s == true ) m_messagedata.append(key_.m_stringName, std::string_view(std::format(formatString, std::forward<ARGS>(args_)...) + '\n'));
+      return *this;
+   }
 
    /**
     * @brief Append a named typed value to the message.
@@ -742,6 +840,41 @@ public:
    basic_logger_message& append(VALUE&& value_)
    {
       if( m_bActive == true ) internal::append_value(m_argumentsMessage, std::forward<VALUE>(value_));
+      return *this;
+   }
+
+   /// @brief Start stream formatting, values after this are collected into one text value.
+   auto operator<<(const stream& stream_) { return stream_buffer<basic_logger_message>(*this, stream_.m_stringName); }
+
+   /// @brief Append text formatted like std::print.
+   template<typename... ARGS>
+   basic_logger_message& print(std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if( m_bActive == true ) m_argumentsMessage.append(std::string_view(std::format(formatString, std::forward<ARGS>(args_)...)));
+      return *this;
+   }
+
+   /// @brief Append a named text formatted like std::print.
+   template<typename... ARGS>
+   basic_logger_message& print(const key& key_, std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if( m_bActive == true ) m_argumentsMessage.append(key_.m_stringName, std::string_view(std::format(formatString, std::forward<ARGS>(args_)...)));
+      return *this;
+   }
+
+   /// @brief Append text formatted like std::println, a newline is added.
+   template<typename... ARGS>
+   basic_logger_message& println(std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if( m_bActive == true ) m_argumentsMessage.append(std::string_view(std::format(formatString, std::forward<ARGS>(args_)...) + '\n'));
+      return *this;
+   }
+
+   /// @brief Append a named text formatted like std::println, a newline is added.
+   template<typename... ARGS>
+   basic_logger_message& println(const key& key_, std::format_string<ARGS...> formatString, ARGS&&... args_)
+   {
+      if( m_bActive == true ) m_argumentsMessage.append(key_.m_stringName, std::string_view(std::format(formatString, std::forward<ARGS>(args_)...) + '\n'));
       return *this;
    }
 
