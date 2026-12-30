@@ -3,6 +3,11 @@
 /**
  * @file gd_log_basic.h
  * @brief Small argument-based logger with compile-time severity filtering.
+ * 
+ * jump table — double-click a marker, then Ctrl+F3 / F3 to jump.
+ *
+ *   logger__              Logger class, basic_logger is a small logger that uses compile-time severity filtering
+ *   severity__            Severity related information, severity is the level logger use to filter messages
  *
  * A message is assembled in a 256-byte inline arguments buffer. At the end of the expression,
  * the message is copied into heap-owned storage and can be delivered to a host callback.
@@ -57,6 +62,7 @@ namespace gd::log
 /// @brief Severity levels used by the basic logger.
 /// @details Levels are ordered from least to most severe, with larger values
 /// representing more severe events.
+/// @API [tag: severity] [jump: severity__]
 enum class severity : unsigned char
 {
    verbose,      ///< Detailed diagnostic output.
@@ -67,11 +73,8 @@ enum class severity : unsigned char
    fatal,        ///< A critical error that prevents continued operation.
 };
 
-/**
- * @brief Return a stable name for a severity.
- * @param eSeverity severity to translate
- * @return severity name, or an empty view for an invalid value
- */
+
+ /// @brief Return a stable name for a severity.
 constexpr std::string_view severity_name_g(severity eSeverity);
 
 template<severity eMinimumSeverity = severity::verbose, bool bEnabled = true, bool bThread = false>
@@ -89,7 +92,7 @@ struct key { std::string_view m_stringName; };
 /// @brief Marker that starts stream formatting: `log<severity::error>() << gd::log::stream() << 1 << 2;`. Optional field name.
 struct stream { std::string_view m_stringName = {}; };
 
-/**
+/** ----------------------------------------------------------------------------
  * @brief Middle object that collects `operator<<` values into one text and adds it to the message when destroyed.
  * @tparam MESSAGE message builder that receives the text
  * @tparam bEnabled false makes the object do nothing so disabled severities cost nothing
@@ -152,7 +155,7 @@ struct value_adapter {};
 /** --------------------------------------------------------------------------
  * @brief Converts a severity name to a severity value for string-based logger access.
  * @tparam LOGGER logger type, may be specialized for application-specific names
- */
+ @API [tag: severity] [jump: severity__] */
 template<typename LOGGER>
 struct severity_mapper
 {
@@ -376,7 +379,7 @@ struct dump_data<true>
 
 }
 
-/**
+/** ----------------------------------------------------------------------------
  * @brief Builds one log message from one expression and stores it when destroyed.
  *
  * Values remain typed inside gd::argument::arguments instead of being formatted by the logger.
@@ -542,7 +545,7 @@ private:
    bool m_bActive = true;                        ///< false after commit or cancel
 };
 
-/**
+/** ----------------------------------------------------------------------------
  * @brief Minimal logger storing argument messages and delegating output to a host callback.
  *
  * @tparam eMinimumSeverity lowest severity accepted at compile time
@@ -562,7 +565,7 @@ private:
  * gd::log::basic_logger<gd::log::severity::verbose, true, true> loggerThreadSafe;
  * loggerThreadSafe.log<gd::log::severity::error>() << "concurrent";
  * @endcode
- */
+ @CLASS [tag: logger] [jump: logger__] */
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 class basic_logger
 {
@@ -578,15 +581,7 @@ public:
    static constexpr severity minimum_severity_s = eMinimumSeverity;           ///< compile-time severity threshold
    static constexpr std::string_view severity_key_s = "severity";            ///< first argument in every stored message
 
-   /**
-    * @brief Construct an empty logger.
-    */
    basic_logger();
-
-   /**
-    * @brief Destroy the logger and deliver retained messages through the configured callback.
-    * @details Callback exceptions are caught so destruction remains exception-safe.
-    */
    ~basic_logger();
 
    /**
@@ -738,7 +733,20 @@ public:
     */
    void send(severity eSeverity, const gd::argument::arguments& argumentsMessage);
 
-private:
+   /** @brief Get a custom property by key. */
+   gd::variant_view property_get( std::string_view stringKey ) const;
+
+   /** @brief Set or replace a custom property. */
+   void property_set( std::string_view stringKey, gd::variant_view value_ );
+
+   /** @brief Remove a custom property by key. */
+   void property_remove( std::string_view stringKey );
+
+   /** @brief Test whether a custom property exists. */
+   bool property_exists( std::string_view stringKey ) const;
+
+
+public:
    /**
     * @brief Copy a completed inline message into the heap-owned message container.
     * @param argumentsMessage completed 256-byte inline message buffer
@@ -748,9 +756,10 @@ private:
    internal::messages<bEnabled> m_messages; ///< compile-time optional retained state
    internal::mutex_data<bThread> m_mutexdata; ///< compile-time optional mutex for retained state
    internal::dump_data<bThread> m_dumpdata; ///< re-entry guard and optional dump locking
+   gd::argument::arguments m_argumentsProperty; ///< custom properties for logger
 };
 
-/** --------------------------------------------------------------------------- log_if_enabled_g
+/** ----------------------------------------------------------------------------
  * @brief Invoke a builder only when its compile-time configuration accepts the severity.
  *
  * Unlike a no-op builder chain, this form also avoids evaluating values inside the callback.
@@ -791,7 +800,8 @@ constexpr std::string_view severity_name_g(severity eSeverity)
  * The proxy is returned by basic_logger::operator[].
  *
  * @tparam LOGGER logger that owns the completed message
- */
+ * 
+ @CLASS [tag: logging, message ] [jump: message__] */
 template<typename LOGGER>
 class basic_logger_message
 {
@@ -973,6 +983,7 @@ private:
    bool m_bActive = false;
 };
 
+/// @brief Construct a message attached to a basic logger and add its compile-time severity metadata.
 template<typename LOGGER, severity eMessageSeverity>
 message<LOGGER, eMessageSeverity>::message(LOGGER& logger_): m_plogger(&logger_)
 {
@@ -982,6 +993,7 @@ message<LOGGER, eMessageSeverity>::message(LOGGER& logger_): m_plogger(&logger_)
    }
 }
 
+/// @brief Destruct a message and store it unless it was cancelled or disabled.
 template<typename LOGGER, severity eMessageSeverity>
 message<LOGGER, eMessageSeverity>::~message()
 {
@@ -1017,6 +1029,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::field(std:
    return *this;
 }
 
+/// @brief Append a named typed value using call-style builder syntax. -------- operator()
 template<typename LOGGER, severity eMessageSeverity>
 template<typename VALUE> requires internal::basic_field_value<VALUE>
 message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator()(std::string_view stringName, VALUE&& value_)
@@ -1031,6 +1044,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator<<
    return append(std::forward<VALUE>(value_));
 }
 
+/// @brief Append one value using assignment-style builder syntax. ----------- operator=
 template<typename LOGGER, severity eMessageSeverity>
 template<typename VALUE> requires internal::basic_value<VALUE>
 message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator=(VALUE&& value_)
@@ -1038,6 +1052,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator=(
    return append(std::forward<VALUE>(value_));
 }
 
+/// @brief Append one value using addition-assignment syntax. ---------------- operator+=
 template<typename LOGGER, severity eMessageSeverity>
 template<typename VALUE> requires internal::basic_value<VALUE>
 message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator+=(VALUE&& value_)
@@ -1045,6 +1060,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator+=
    return append(std::forward<VALUE>(value_));
 }
 
+/// @brief Append name-value pairs to the message. ---------------------------- fields
 template<typename LOGGER, severity eMessageSeverity>
 template<typename NAME, typename VALUE, typename... REST>
 requires std::convertible_to<NAME, std::string_view>
@@ -1057,18 +1073,17 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(NAM
    return *this;
 }
 
+/// @brief Append one named variant field using pair syntax. ------------------- fields
 template<typename LOGGER, severity eMessageSeverity>
-message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(
-   std::pair<std::string_view, gd::variant_view> pairField)
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields( std::pair<std::string_view, gd::variant_view> pairField)
 {
    if constexpr( enabled_s == true ) m_messagedata.append_argument(pairField.first, pairField.second);
    return *this;
 }
 
+/// @brief Append two named variant fields in order, copying their names during the call.
 template<typename LOGGER, severity eMessageSeverity>
-message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(
-   std::pair<std::string_view, gd::variant_view> pairField,
-   std::pair<std::string_view, gd::variant_view> restPairField)
+message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields( std::pair<std::string_view, gd::variant_view> pairField, std::pair<std::string_view, gd::variant_view> restPairField)
 {
    if constexpr( enabled_s == true )
    {
@@ -1078,6 +1093,7 @@ message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::fields(
    return *this;
 }
 
+/// @brief Append one value using comma-separated builder syntax. ------------- operator,
 template<typename LOGGER, severity eMessageSeverity>
 template<typename VALUE> requires internal::basic_value<VALUE>
 message<LOGGER, eMessageSeverity>& message<LOGGER, eMessageSeverity>::operator,(VALUE&& value_)
@@ -1145,7 +1161,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::operator[](std::string_view s
    return operator[](severity_mapper<basic_logger<eMinimumSeverity, bEnabled, bThread>>::map(stringSeverity));
 }
 
-/// @brief Begin a verbose-severity message builder.
+/// @brief Begin a verbose-severity message builder. --------------------------- verbose
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::verbose()
@@ -1153,7 +1169,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::verbose()
    return operator[](severity::verbose);
 }
 
-/// @brief Begin a debug-severity message builder.
+/// @brief Begin a debug-severity message builder. ---------------------------- debug
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::debug()
@@ -1161,7 +1177,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::debug()
    return operator[](severity::debug);
 }
 
-/// @brief Begin an information-severity message builder.
+/// @brief Begin an information-severity message builder. ---------------------- information
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::information()
@@ -1169,7 +1185,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::information()
    return operator[](severity::information);
 }
 
-/// @brief Begin a warning-severity message builder.
+/// @brief Begin a warning-severity message builder. --------------------------- warning
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::warning()
@@ -1177,7 +1193,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::warning()
    return operator[](severity::warning);
 }
 
-/// @brief Begin an error-severity message builder.
+/// @brief Begin an error-severity message builder. ---------------------------- error
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::error()
@@ -1185,7 +1201,7 @@ basic_logger<eMinimumSeverity, bEnabled, bThread>::error()
    return operator[](severity::error);
 }
 
-/// @brief Begin a fatal-severity message builder.
+/// @brief Begin a fatal-severity message builder. ----------------------------- fatal
 template<severity eMinimumSeverity, bool bEnabled, bool bThread>
 basic_logger_message<basic_logger<eMinimumSeverity, bEnabled, bThread>>
 basic_logger<eMinimumSeverity, bEnabled, bThread>::fatal()
@@ -1421,6 +1437,86 @@ void basic_logger<eMinimumSeverity, bEnabled, bThread>::send(severity eSeverity,
          argumentsSent.append(argumentsMessage);
          add_message(argumentsSent);
       }
+   }
+}
+
+/// @brief Get a custom property by key. -------------------------------- property_get
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+gd::variant_view basic_logger<eMinimumSeverity, bEnabled, bThread>::property_get(std::string_view stringKey) const
+{
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         return m_argumentsProperty.get_variant_view(stringKey);
+      }
+      else
+      {
+         return m_argumentsProperty.get_variant_view(stringKey);
+      }
+   }
+   else
+   {
+      return gd::variant_view();
+   }
+}
+
+/// @brief Set or replace a custom property. ----------------------------------- property_set
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::property_set(std::string_view stringKey, gd::variant_view value_)
+{
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         m_argumentsProperty.set(stringKey, value_);
+      }
+      else
+      {
+         m_argumentsProperty.set(stringKey, value_);
+      }
+   }
+}
+
+/// @brief Remove a custom property by key. ------------------------------------ property_remove
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+void basic_logger<eMinimumSeverity, bEnabled, bThread>::property_remove(std::string_view stringKey)
+{
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         m_argumentsProperty.remove(stringKey);
+      }
+      else
+      {
+         m_argumentsProperty.remove(stringKey);
+      }
+   }
+}
+
+/// @brief Test whether a custom property exists. ------------------------------ property_exists
+template<severity eMinimumSeverity, bool bEnabled, bool bThread>
+bool basic_logger<eMinimumSeverity, bEnabled, bThread>::property_exists(std::string_view stringKey) const
+{
+   if constexpr( bEnabled == true )
+   {
+      if constexpr( bThread == true )
+      {
+         std::lock_guard<std::mutex> lock(m_mutexdata.mutex());
+         return m_argumentsProperty.exists(stringKey);
+      }
+      else
+      {
+         return m_argumentsProperty.exists(stringKey);
+      }
+   }
+   else
+   {
+      return false;
    }
 }
 

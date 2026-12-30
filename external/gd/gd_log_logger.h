@@ -5,6 +5,10 @@
  * 
  * \brief Core file for logger functionality
  * 
+ * Sections — double-click a marker, then Ctrl+F3 / F3 to jump.
+ *
+ *   severity__            severity related information, severity is the level logger use to filter messages
+ *
  * 
    | Name      | Description |
    | - | -     |
@@ -208,7 +212,7 @@ enum enumSeverityNumber
 /**
  * \brief message level to print, how severe information sent to printers
  * 
- */
+ @API [tag: severity] [jump: severity__] */
 enum enumSeverityGroup
 {
    eSeverityGroupNone = 0,
@@ -226,7 +230,7 @@ enum enumSeverityGroup
 /**
  * \brief final severity types, combines severity number and severity bit
  * 
- */
+ @API [tag: severity] [jump: severity__] */
 enum enumSeverity
 {
    eSeverityNone =         eSeverityNumberNone,
