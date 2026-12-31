@@ -25,18 +25,16 @@ Known file:
 Narrow subfolder:
 `& 'cleaner' list "<small-glob>" -R --rpattern "<exact-regex>" --segment code --max 10 --max-output-size 8000 -llm --current-directory "<small-folder>"`
 
-## Regex patterns
+## Regex patterns (Boost.Regex)
 
 | Target | `--filter` | `--rpattern` |
 |---|---|---|
-| Methods / functions | `"*.h;*.cpp"` | `^\s*(?:template\s*<[^>]*>\s*)?(?:[\w:<>,\s*&*]+?)\s+(\w+)\s*\([^;]*$` |
-| Member variables (`m_`) | `"*.h;*.hpp"` | `^\s*[\w:<>,\s*&*]+\s+(m_\w+)\s*[;{=]` |
-| `class` / `struct` | `"*.h;*.hpp"` | `^\s*(?:class|struct)\s+(\w+)` |
-| `enum` | `"*.h;*.hpp"` | `^\s*enum(?:\s+class)?\s+(\w+)` |
-| `#include` / `#define` | `"*.h;*.cpp"` | `^\s*#(?:include|define)\s+[<"]?(\w+)` |
-| `using` / `typedef` | `"*.h;*.hpp"` | `^\s*(?:using|typedef)\s+(.+?)\s*;` |
-| `assert` calls | `"*.cpp"` | `\bassert\s*\(` |
-| Namespaces | `"*.h;*.cpp"` | `^\s*namespace\s+(\w+)` |
+| **Type instances** (Hungarian) | `"*.h;*.cpp"` | `\b(?:m_p?\|p)?<typename>[A-Z]\w*` |
+| **Methods / functions** | `"*.h;*.cpp"` | `^\s*(?:template\s*<[^>]*>\s*)?(?:[\w:<>,\s*&*]+?)\s+(\w+)\s*\([^;]*$` |
+| **Member variables** | `"*.h;*.hpp"` | `\b(m_\w+)\s*[;{=]` |
+| **Types** (`class`/`struct`/`enum`) | `"*.h;*.hpp"` | `^\s*(?:class\|struct\|enum(?:\s+class)?)\s+(\w+)` |
+
+*Tip: Because variables encode their lowercase type before a PascalCase noun (e.g. `tableUser`, `m_ptableCsd`), always use the **Type instances** pattern to trace object usages across functions.*
 
 ## Rules & quirks
 - **Required flags:** Always pass `--current-directory`, `-llm`, `--segment code`, `--max N` (10 first, 20 narrow, max 50 fallback), and `--max-output-size 8000`.
