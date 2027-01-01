@@ -52,14 +52,16 @@ int to_precedence_g(const char* piOperator, tag_optimize)
    if(piOperator[1] == '\0') { return arrayPrecedence_g[static_cast<uint8_t>(piOperator[0])]; } // direct lookup
 
    // ## multi character operators, first character as filter
+   //    Only the first two characters are tested, operator names are often views into
+   //    source text and are not null-terminated. Three character operators (<<= >>=) never match.
    switch(piOperator[0])
    {
-   case '&': if(piOperator[1] == '&' && piOperator[2] == '\0') return 2; break;   // &&
-   case '|': if(piOperator[1] == '|' && piOperator[2] == '\0') return 1; break;   // ||
-   case '<':                                                                      // <=
-   case '>':                                                                      // >=
-   case '=':                                                                      // ==
-   case '!': if(piOperator[1] == '=' && piOperator[2] == '\0') return 3; break;   // !=
+   case '&': if(piOperator[1] == '&') return 2; break;                        // &&
+   case '|': if(piOperator[1] == '|') return 1; break;                        // ||
+   case '<':                                                                  // <=
+   case '>':                                                                  // >=
+   case '=':                                                                  // ==
+   case '!': if(piOperator[1] == '=') return 3; break;                        // !=
    }
 
    return 0;                                                                   // compound assignment (+= -= ...) and unknown operators, same level as "="

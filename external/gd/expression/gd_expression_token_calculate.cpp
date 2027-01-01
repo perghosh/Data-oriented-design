@@ -267,11 +267,6 @@ std::pair<bool, std::string> token::call_method_s( const method* pmethod_, const
          result_ = reinterpret_cast<method::method_2>(pmethod_->m_pmethod)( spanArgument, &vectorReturn );
          if( result_.first == true ) { for( auto& valueReturn : vectorReturn ) stackValue.push( std::move( valueReturn ) ); }
       }
-      {
-         vector_local<value, 8> vectorReturn;
-         result_ = reinterpret_cast<method::method_2>(pmethod_->m_pmethod)( spanArgument, &vectorReturn );
-         if( result_.first == true ) { for( auto& valueReturn : vectorReturn ) stackValue.push( std::move( valueReturn ) ); }
-      }
    }
    else                                                                        // method needs runtime, maybe to find global data
    {

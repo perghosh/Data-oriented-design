@@ -92,6 +92,8 @@ value token::as_value() const
    {
       switch (get_value_type()) 
       {
+      case eValueTypeNone:                                                    // null literal, e.g. jinja `none`
+         return value();
       case eValueTypeBoolean:
          return value(m_stringName == "true");
       case eValueTypeInteger:
@@ -227,6 +229,7 @@ uint32_t token::read_string_s(const char* piszBegin, const char* piszEnd, std::s
                string_ = std::string_view(piszText, pisz_ - piszText);
                break;
             }
+            pisz_ += uLength;                                                 // other quote count is part of the text
          }
       }
    }

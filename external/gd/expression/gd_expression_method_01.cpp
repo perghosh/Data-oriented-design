@@ -292,12 +292,12 @@ std::pair<bool, std::string> coalesce_g(std::span<const value> vectorArgument, v
 {
    if( vectorArgument.empty() ) return { false, "coalesce requires at least 1 argument" };
 
-   // Iterate through all arguments and return the first non-null value
-   for( const auto& v : vectorArgument )
+   // Arguments are in reverse call order (popped from the stack), so iterate backwards to find the first non-null value
+   for( auto it = vectorArgument.rbegin(); it != vectorArgument.rend(); ++it )
    {
-      if( !v.is_null() )
+      if( !it->is_null() )
       {
-         *pvalueResult = v;
+         *pvalueResult = *it;
          return { true, "" };
       }
    }
