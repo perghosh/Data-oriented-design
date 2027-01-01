@@ -174,13 +174,19 @@ std::pair<bool, std::string> CDocument::FILE_Harvest(const gd::argument::shared:
  * @pre The `file` cache table must be prepared and available in the cache.
  * @post The `file` table is updated to remove files that do not match the filter.
  */
-std::pair<bool, std::string> CDocument::FILE_Filter(const std::string_view& stringFilter)
+std::pair<bool, std::string> CDocument::FILE_Filter(std::string_view stringFilter)
 {                                                                                                  assert( stringFilter.empty() == false );
    std::vector<uint64_t> vectorRemoveRow;
 
    char iSplit = ';';                                                   // separator for wildcards
    auto uPosition = stringFilter.find_first_of(";,");
    if( uPosition != std::string_view::npos ) { iSplit = stringFilter[uPosition]; } // use the first separator found
+   else if(stringFilter.find_first_of("\\/") != std::string_view::npos)
+   {
+      // ## if the filter contains a path separator, then only keep the last part of the path for filtering
+      auto uLastSlash = stringFilter.find_last_of("\\/");
+      if(uLastSlash != std::string_view::npos && uLastSlash + 1 < stringFilter.length()) { stringFilter = stringFilter.substr(uLastSlash + 1); }
+   }
 
    auto vectorWildcard = gd::utf8::split(stringFilter, iSplit);
    auto* ptableFile = CACHE_Get("file");                                                           assert(ptableFile != nullptr);
@@ -203,10 +209,8 @@ std::pair<bool, std::string> CDocument::FILE_Filter(const std::string_view& stri
       if( bMatched == false )  { vectorRemoveRow.push_back( uRow ); }
    }
 
-   if( vectorRemoveRow.empty() == false )
-   {
-      ptableFile->erase(vectorRemoveRow);
-   }
+   // ## remove rows that did not match the filter ...........................
+   if( vectorRemoveRow.empty() == false ) { ptableFile->erase(vectorRemoveRow); }
 
    return { true, "" };
 }

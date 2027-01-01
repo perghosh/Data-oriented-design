@@ -123,11 +123,11 @@ std::pair<bool, std::string> ListPattern_g( const gd::cli::options* poptionsList
    gd::argument::shared::arguments argumentsPath({ {"source", stringSource}, {"recursive", iRecursive} });
    std::string stringPathFilter = options_["path-filter"].as_string();
    if( stringPathFilter.empty() == false ) argumentsPath.append("path-filter", stringPathFilter);
+
    auto result_ = pdocument->FILE_Harvest(argumentsPath, stringFilter);       // harvest (read) files based on source, source can be a file or directory or multiple separated by ;
    if(result_.first == false) return result_;
 
-   
-   if( options_["filter"].is_true() == true )                                 // Apply file filters if specified
+   if(stringFilter.empty() == true && options_["filter"].is_true() == true )  // Apply file filters if specified
    {
       std::string stringFilter = options_["filter"].as_string();
       // If the filter is empty, we do not apply any filter and remove files that do not match the filter

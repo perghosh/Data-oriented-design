@@ -100,7 +100,7 @@ public:
    std::pair<bool, std::string> FILE_Harvest( const gd::argument::arguments& argumentsPath );
    std::pair<bool, std::string> FILE_Harvest( const gd::argument::shared::arguments& argumentsPath );
    std::pair<bool, std::string> FILE_Harvest( const gd::argument::shared::arguments& argumentsPath, std::string stringFilter );
-   std::pair<bool, std::string> FILE_Filter( const std::string_view& stringFilter );
+   std::pair<bool, std::string> FILE_Filter( std::string_view stringFilter );
    std::pair<bool, std::string> FILE_FilterBinaries();
    std::pair<bool, std::string> FILE_UpdateRowCounters( int iThreadCount = 0 );
    std::pair<bool, std::string> FILE_UpdatePatternCounters( const gd::argument::shared::arguments& argumentsPattern, const std::vector<std::string>& vectorPattern, int iThreadCount = 0 );
