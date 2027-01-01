@@ -174,6 +174,11 @@ struct code_jinja
          eKindRangeEnd,      ///< pop loop state
       };
 
+      statement() {}
+      statement(enumKind eKind) : m_eKind(eKind) {}
+      statement(enumKind eKind, int32_t iJump) : m_eKind(eKind), m_iJump(iJump) {}
+      statement(enumKind eKind, std::string_view stringSource) : m_eKind(eKind), m_stringSource(stringSource) {}
+
       enumKind m_eKind = eKindText;
       uint32_t m_uOperator = 0;           ///< token::enumOperator for compound `set`
       int32_t m_iJump = -1;               ///< jump target, index into m_vectorStatement

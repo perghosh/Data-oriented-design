@@ -914,6 +914,7 @@ std::pair<bool, std::string> code_jinja::compile(const char* piszBegin, const ch
    std::vector<block> vectorBlock;
    bool bTrimNext = false;                                                    // previous tag ended with '-'
 
+   // ## error handling, returns false and clears the compiled statements
    auto fail_ = [this, piszSource](const char* piszAt, const std::string& stringMessage) -> std::pair<bool, std::string>
       {
          const auto uLine = 1 + std::count(piszSource, piszAt, '\n');
@@ -921,31 +922,33 @@ std::pair<bool, std::string> code_jinja::compile(const char* piszBegin, const ch
          clear();
          return { false, stringError };
       };
+
+   // ## add text to the output, skipping empty strings
    auto add_text_ = [this](std::string_view stringText)
       {
          if( stringText.empty() == true ) return;
-         m_vectorStatement.push_back({ statement::eKindText });
-         m_vectorStatement.back().m_stringSource = stringText;
+         m_vectorStatement.push_back({ statement::eKindText, stringText });
       };
 
    while( piszPosition < piszSourceEnd )
    {
       const char* piszTag = piszPosition;
+      // ## find the next tag, skipping single '{' and '{{' that are not followed by '{', '%', or '#'
       while( piszTag + 1 < piszSourceEnd && (piszTag[0] != '{' || (piszTag[1] != '{' && piszTag[1] != '%' && piszTag[1] != '#')) ) { ++piszTag; }
       if( piszTag + 1 >= piszSourceEnd ) { piszTag = piszSourceEnd; }
 
-      std::string_view stringText(piszPosition, static_cast<size_t>(piszTag - piszPosition));
-      if( bTrimNext == true ) { stringText = trim_left_g(stringText); }
-      const bool bTrimBefore = piszTag + 2 < piszSourceEnd && piszTag[2] == '-';
-      if( bTrimBefore == true ) { stringText = trim_right_g(stringText); }
-      add_text_(stringText);
-      if( piszTag == piszSourceEnd ) break;
+      std::string_view stringText(piszPosition, static_cast<size_t>(piszTag - piszPosition)); // text before the tag
+      if(bTrimNext == true) { stringText = trim_left_g(stringText); } // previous tag ended with '-'
+      const bool bTrimBefore = piszTag + 2 < piszSourceEnd && piszTag[2] == '-'; // '{%-' or '{{-'
+      if(bTrimBefore == true) { stringText = trim_right_g(stringText); }      // next tag starts with '-'
+      add_text_(stringText);                                                  // add text before the tag
+      if(piszTag == piszSourceEnd) break;                                     // no more tags
 
-      const char iKind = piszTag[1];
+      const char iKind = piszTag[1];                                          // '{', '%', or '#'
       const char* piszBody = piszTag + (bTrimBefore == true ? 3 : 2);
       const char* piszBodyEnd = find_tag_end_g(piszBody, piszSourceEnd, iKind == '{' ? '}' : iKind, iKind != '#');
-      if( piszBodyEnd == nullptr ) return fail_(piszTag, std::string("unterminated '{") + iKind + "'");
-      piszPosition = piszBodyEnd + 2;
+      if(piszBodyEnd == nullptr) return fail_(piszTag, std::string("unterminated '{") + iKind + "'"); // unterminated tag, failed to find the closing '}' or '%'
+      piszPosition = piszBodyEnd + 2;                                         // position after the tag
 
       bTrimNext = piszBodyEnd > piszBody && piszBodyEnd[-1] == '-';
       if( bTrimNext == true ) { --piszBodyEnd; }

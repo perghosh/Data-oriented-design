@@ -289,7 +289,8 @@ TEST_CASE("[jinja] functions and unary minus", "[jinja]")
    runtime_.add("name", std::string("ada"));
    runtime_.add("x", 1.5);
 
-   REQUIRE(render_s("{{ str::toupper(name) }} {{ max (2, 7) }} {{ abs(-4) + 1 }}", runtime_) == "ADA 7.0 5");  // core max returns a double
+   auto stringResult = render_s("{{ str::toupper(name) }} {{ max (2, 7) }} {{ abs(-4) + 1 }}", runtime_);
+   REQUIRE(stringResult == "ADA 7.0 5");  // core max returns a double
    REQUIRE(render_s("{{ -x }} {{ - -x }} {{ 1 - -x }} {{ 3 * -(1 + 1) }} {{ -abs(-2) }}", runtime_) == "-1.5 1.5 2 -6 -2");
 }
 
