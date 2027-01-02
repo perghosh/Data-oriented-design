@@ -155,8 +155,16 @@ struct code_jinja
 
       enumKind get_kind() const { return m_eKind; }
       uint32_t get_operator() const { return m_uOperator; }
+      int32_t get_left() const { return m_iLeft; }
+      int32_t get_right() const { return m_iRight; }
+      const std::vector<token>& get_tokens() const { return m_vectorToken; }
 
-      enumKind m_eKind = eKindPostfix;
+      void set_operator(uint32_t uOperator) { m_uOperator = uOperator; }
+      void set_left(int32_t iLeft) { m_iLeft = iLeft; }
+      void set_right(int32_t iRight) { m_iRight = iRight; }
+      void set_tokens(std::vector<token>&& vectorToken) { m_vectorToken = std::move(vectorToken); }
+
+   enumKind m_eKind = eKindPostfix;
       uint32_t m_uOperator = 0;           ///< token::enumOperator for eKindCompare
       int32_t m_iLeft = -1;               ///< index into m_vectorNode
       int32_t m_iRight = -1;              ///< index into m_vectorNode
@@ -191,8 +199,20 @@ struct code_jinja
       std::string_view get_name() const { return m_stringName; }
       std::string_view get_source() const { return m_stringSource; }
       int32_t get_jump() const { return m_iJump; }
+      int32_t get_node() const { return m_iNode; }
+      int32_t get_node_stop() const { return m_iNodeStop; }
+      int32_t get_node_step() const { return m_iNodeStep; }
 
-      enumKind m_eKind = eKindText;
+      void set_kind(enumKind eKind) { m_eKind = eKind; }
+      void set_operator(uint32_t uOperator) { m_uOperator = uOperator; }
+      void set_name(std::string_view stringName) { m_stringName = stringName; }
+      void set_source(std::string_view stringSource) { m_stringSource = stringSource; }
+      void set_jump(int32_t iJump) { m_iJump = iJump; }
+      void set_node(int32_t iNode) { m_iNode = iNode; }
+      void set_node_stop(int32_t iNodeStop) { m_iNodeStop = iNodeStop; }
+      void set_node_step(int32_t iNodeStep) { m_iNodeStep = iNodeStep; }
+
+   enumKind m_eKind = eKindText;
       uint32_t m_uOperator = 0;           ///< token::enumOperator for compound `set`
       int32_t m_iJump = -1;               ///< jump target, index into m_vectorStatement
       int32_t m_iNode = -1;               ///< expression (or range start)

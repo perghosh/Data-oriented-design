@@ -465,10 +465,13 @@ std::pair<bool, std::string> compile_set_g(code_jinja& codeJinja, std::span<cons
       return { false, "expected 'name = value'" };
    }
 
-   statement_.m_eKind = code_jinja::statement::eKindSet;
-   statement_.m_stringName = spanToken[0].get_name();
-   if( spanToken[1].get_name() != "=" ) { statement_.m_uOperator = token::operator_s(spanToken[1].get_name()); }
-   return codeJinja.compile_expression({ spanToken.begin() + 2, spanToken.end() }, runtime_, &statement_.m_iNode);
+   statement_.set_kind(code_jinja::statement::eKindSet);
+   statement_.set_name(spanToken[0].get_name());
+   if( spanToken[1].get_name() != "=" ) { statement_.set_operator(token::operator_s(spanToken[1].get_name())); }
+   int32_t iNode = statement_.get_node();
+   auto result_ = codeJinja.compile_expression({ spanToken.begin() + 2, spanToken.end() }, runtime_, &iNode);
+   statement_.set_node(iNode);
+   return result_;
 }
 
 // @API [tag: expression, jinja, compile] [description: Compile one `{% %}` tag] [jump: compile__]
@@ -483,11 +486,11 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
    auto add_ = [&vectorStatement, stringExpression](statement::enumKind eKind, int32_t iJump = -1)
       {
          vectorStatement.push_back({ eKind });
-         vectorStatement.back().m_iJump = iJump;
-         vectorStatement.back().m_stringSource = stringExpression;
+         vectorStatement.back().set_jump(iJump);
+         vectorStatement.back().set_source(stringExpression);
          return vectorStatement.size() - 1;
       };
-   auto patch_ = [&vectorStatement, &next_](const std::vector<size_t>& vectorIndex) { for( size_t uIndex : vectorIndex ) { vectorStatement[uIndex].m_iJump = next_(); } };
+   auto patch_ = [&vectorStatement, &next_](const std::vector<size_t>& vectorIndex) { for( size_t uIndex : vectorIndex ) { vectorStatement[uIndex].set_jump(next_()); } };
    auto is_top_ = [&vectorBlock](block::enumKind eKind) { return vectorBlock.empty() == false && vectorBlock.back().m_eKind == eKind; };
 
    const bool bNoExpression = stringKeyword == "else" || stringKeyword == "endif" || stringKeyword == "endfor" || stringKeyword == "endwhile"
@@ -500,7 +503,9 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       blockNew.m_iHead = next_();
       blockNew.m_iBranch = next_();
       add_(statement::eKindBranch);
-      auto result_ = compile_text_g(codeJinja, stringExpression, runtime_, &vectorStatement.back().m_iNode);
+      int32_t iNode = vectorStatement.back().get_node();
+      auto result_ = compile_text_g(codeJinja, stringExpression, runtime_, &iNode);
+      vectorStatement.back().set_node(iNode);
       vectorBlock.push_back(std::move(blockNew));
       return result_;
    }
@@ -510,18 +515,21 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       if( is_top_(block::eKindIf) == false || vectorBlock.back().m_bElse == true ) return { false, "'" + std::string(stringKeyword) + "' without matching 'if'" };
       block& blockIf = vectorBlock.back();
       blockIf.m_vectorEnd.push_back(add_(statement::eKindJump));
-      vectorStatement[blockIf.m_iBranch].m_iJump = next_();
+      vectorStatement[blockIf.m_iBranch].set_jump(next_());
       if( stringKeyword == "else" ) { blockIf.m_bElse = true; blockIf.m_iBranch = -1; return { true, "" }; }
 
       blockIf.m_iBranch = next_();
       add_(statement::eKindBranch);
-      return compile_text_g(codeJinja, stringExpression, runtime_, &vectorStatement.back().m_iNode);
+      int32_t iNode = vectorStatement.back().get_node();
+      auto result_ = compile_text_g(codeJinja, stringExpression, runtime_, &iNode);
+      vectorStatement.back().set_node(iNode);
+      return result_;
    }
 
    if( stringKeyword == "endif" )
    {
       if( is_top_(block::eKindIf) == false ) return { false, "'endif' without matching 'if'" };
-      if( vectorBlock.back().m_iBranch != -1 ) { vectorStatement[vectorBlock.back().m_iBranch].m_iJump = next_(); }
+      if( vectorBlock.back().m_iBranch != -1 ) { vectorStatement[vectorBlock.back().m_iBranch].set_jump(next_()); }
       patch_(vectorBlock.back().m_vectorEnd);
       vectorBlock.pop_back();
       return { true, "" };
@@ -545,22 +553,28 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
          if( vectorArgument.size() > 3 ) return { false, "range() takes 1 to 3 arguments" };
 
          statement statementRange{ statement::eKindRangeBegin };
-         statementRange.m_stringSource = stringExpression;
-         int32_t* ppiNode[] = { &statementRange.m_iNode, &statementRange.m_iNodeStop, &statementRange.m_iNodeStep };
+         statementRange.set_source(stringExpression);
+         int32_t iNode = statementRange.get_node();
+         int32_t iNodeStop = statementRange.get_node_stop();
+         int32_t iNodeStep = statementRange.get_node_step();
+         int32_t* ppiNode[] = { &iNode, &iNodeStop, &iNodeStep };
          const size_t uFirst = vectorArgument.size() == 1 ? 1 : 0;           // range(stop) has no start
          for( size_t u = 0; u < vectorArgument.size(); ++u )
          {
             result_ = codeJinja.compile_expression({ vectorArgument[u].begin(), vectorArgument[u].end() }, runtime_, ppiNode[uFirst + u]);
             if( result_.first == false ) return result_;
          }
-         if( statementRange.m_iNode == -1 ) { result_ = compile_text_g(codeJinja, "0", runtime_, &statementRange.m_iNode); }
-         if( result_.first == true && statementRange.m_iNodeStep == -1 ) { result_ = compile_text_g(codeJinja, "1", runtime_, &statementRange.m_iNodeStep); }
+         if( iNode == -1 ) { result_ = compile_text_g(codeJinja, "0", runtime_, &iNode); }
+         if( result_.first == true && iNodeStep == -1 ) { result_ = compile_text_g(codeJinja, "1", runtime_, &iNodeStep); }
+         statementRange.set_node(iNode);
+         statementRange.set_node_stop(iNodeStop);
+         statementRange.set_node_step(iNodeStep);
          vectorStatement.push_back(statementRange);
 
          block blockNew{ block::eKindRange };
          blockNew.m_iHead = next_();
          add_(statement::eKindRangeNext);
-         vectorStatement.back().m_stringName = vectorToken[0].get_name();
+         vectorStatement.back().set_name(vectorToken[0].get_name());
          vectorBlock.push_back(std::move(blockNew));
          return result_;
       }
@@ -570,12 +584,12 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       if( vectorPart.size() != 3 ) return { false, "expected 'for name in range(...)' or 'for name = start, condition, step'" };
 
       statement statementInit;
-      statementInit.m_stringSource = stringExpression;
+      statementInit.set_source(stringExpression);
       result_ = compile_set_g(codeJinja, vectorPart[0], runtime_, statementInit);
       if( result_.first == false ) return result_;
 
       block blockNew{ block::eKindFor };
-      blockNew.m_statementStep.m_stringSource = stringExpression;
+      blockNew.m_statementStep.set_source(stringExpression);
       const auto spanStep = vectorPart[2];
       if( spanStep.size() > 1 && is_type_g(spanStep[1], uTypeOperator_g) == true && (spanStep[1].get_name() == "=" || is_compound_assign_g(spanStep[1].get_name()) == true) )
       {
@@ -583,10 +597,12 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       }
       else                                                                     // bare value is added to the loop variable
       {
-         blockNew.m_statementStep.m_eKind = statement::eKindSet;
-         blockNew.m_statementStep.m_uOperator = token::eOperatorAddAssign;
-         blockNew.m_statementStep.m_stringName = statementInit.m_stringName;
-         result_ = codeJinja.compile_expression({ spanStep.begin(), spanStep.end() }, runtime_, &blockNew.m_statementStep.m_iNode);
+         blockNew.m_statementStep.set_kind(statement::eKindSet);
+         blockNew.m_statementStep.set_operator(token::eOperatorAddAssign);
+         blockNew.m_statementStep.set_name(statementInit.get_name());
+         int32_t iNode = blockNew.m_statementStep.get_node();
+         result_ = codeJinja.compile_expression({ spanStep.begin(), spanStep.end() }, runtime_, &iNode);
+         blockNew.m_statementStep.set_node(iNode);
       }
       if( result_.first == false ) return result_;
 
@@ -594,7 +610,9 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       blockNew.m_iHead = next_();
       blockNew.m_iBranch = next_();
       add_(statement::eKindBranch);
-      result_ = codeJinja.compile_expression({ vectorPart[1].begin(), vectorPart[1].end() }, runtime_, &vectorStatement.back().m_iNode);
+      int32_t iNode = vectorStatement.back().get_node();
+      result_ = codeJinja.compile_expression({ vectorPart[1].begin(), vectorPart[1].end() }, runtime_, &iNode);
+      vectorStatement.back().set_node(iNode);
       vectorBlock.push_back(std::move(blockNew));
       return result_;
    }
@@ -612,18 +630,18 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
 
       int32_t iContinue = blockLoop.m_iHead;
       if( blockLoop.m_eKind == block::eKindFor ) { iContinue = next_(); vectorStatement.push_back(blockLoop.m_statementStep); }
-      for( size_t uIndex : blockLoop.m_vectorContinue ) { vectorStatement[uIndex].m_iJump = iContinue; }
+      for( size_t uIndex : blockLoop.m_vectorContinue ) { vectorStatement[uIndex].set_jump(iContinue); }
 
       add_(statement::eKindJump, blockLoop.m_iHead);
       if( blockLoop.m_eKind == block::eKindRange )
       {
-         vectorStatement[blockLoop.m_iHead].m_iJump = next_();
+         vectorStatement[blockLoop.m_iHead].set_jump(next_());
          patch_(blockLoop.m_vectorEnd);                                        // break also has to pop the loop state
          add_(statement::eKindRangeEnd);
       }
       else
       {
-         vectorStatement[blockLoop.m_iBranch].m_iJump = next_();
+         vectorStatement[blockLoop.m_iBranch].set_jump(next_());
          patch_(blockLoop.m_vectorEnd);
       }
       return { true, "" };
@@ -644,7 +662,7 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       auto result_ = code_jinja::tokenize_s(stringExpression, vectorToken);
       if( result_.first == false ) return result_;
       statement statement_;
-      statement_.m_stringSource = stringExpression;
+      statement_.set_source(stringExpression);
       result_ = compile_set_g(codeJinja, vectorToken, runtime_, statement_);
       vectorStatement.push_back(statement_);
       return result_;
@@ -653,7 +671,10 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
    if( stringKeyword == "do" )
    {
       add_(statement::eKindExpression);
-      return compile_text_g(codeJinja, stringExpression, runtime_, &vectorStatement.back().m_iNode);
+      int32_t iNode = vectorStatement.back().get_node();
+      auto result_ = compile_text_g(codeJinja, stringExpression, runtime_, &iNode);
+      vectorStatement.back().set_node(iNode);
+      return result_;
    }
 
    return { false, "unknown tag '" + std::string(stringKeyword) + "'" };
@@ -809,9 +830,9 @@ std::pair<bool, std::string> code_jinja::build_node(std::span<const token> spanT
          uSplit = bBitwise == true ? spanToken.size() : find_top_g(spanToken, is_comparison_g);
          if( uSplit != spanToken.size() )
          {
-            nodeNew.m_uOperator = token::operator_s(spanToken[uSplit].get_name());
-            if( nodeNew.m_uOperator == token::eOperatorEqual ) { nodeNew = node::eKindEqual; }
-            else if( nodeNew.m_uOperator == token::eOperatorNotEqual ) { nodeNew = node::eKindNotEqual; }
+            nodeNew.set_operator(token::operator_s(spanToken[uSplit].get_name()));
+            if( nodeNew.get_operator() == token::eOperatorEqual ) { nodeNew = node::eKindEqual; }
+            else if( nodeNew.get_operator() == token::eOperatorNotEqual ) { nodeNew = node::eKindNotEqual; }
             else { nodeNew = node::eKindCompare; }
          }
          else
@@ -826,10 +847,14 @@ std::pair<bool, std::string> code_jinja::build_node(std::span<const token> spanT
    {
       if( nodeNew.get_kind() != node::eKindNot )
       {
-         auto result_ = build_node(spanToken.first(uSplit), &nodeNew.m_iLeft);
+         int32_t iLeft = nodeNew.get_left();
+         auto result_ = build_node(spanToken.first(uSplit), &iLeft);
+         nodeNew.set_left(iLeft);
          if( result_.first == false ) return result_;
       }
-      auto result_ = build_node(spanToken.subspan(uSplit + 1), nodeNew.get_kind() == node::eKindNot ? &nodeNew.m_iLeft : &nodeNew.m_iRight);
+      int32_t iChild = nodeNew.get_kind() == node::eKindNot ? nodeNew.get_left() : nodeNew.get_right();
+      auto result_ = build_node(spanToken.subspan(uSplit + 1), &iChild);
+      if( nodeNew.get_kind() == node::eKindNot ) nodeNew.set_left(iChild); else nodeNew.set_right(iChild);
       if( result_.first == false ) return result_;
    }
    else
@@ -841,7 +866,9 @@ std::pair<bool, std::string> code_jinja::build_node(std::span<const token> spanT
             return { false, "'and', 'or', 'not' and '~' are not supported inside function arguments, filters or arithmetic" };
          }
       }
-      auto result_ = token::compile_s({ spanToken.begin(), spanToken.end() }, nodeNew.m_vectorToken, tag_postfix{});
+      std::vector<token> vectorToken;
+      auto result_ = token::compile_s({ spanToken.begin(), spanToken.end() }, vectorToken, tag_postfix{});
+      nodeNew.set_tokens(std::move(vectorToken));
       if( result_.first == false ) return result_;
    }
 
@@ -854,25 +881,25 @@ std::pair<bool, std::string> code_jinja::evaluate(int32_t iNode, runtime& runtim
 {
    const node& node_ = m_vectorNode[iNode];
 
-   if( node_.m_eKind == node::eKindPostfix )
+   if( node_.get_kind() == node::eKindPostfix )
    {
       const size_t uErrorCount = runtime_.m_stringError.size();
       vector_local<value, 8> vectorReturn;
-      auto result_ = token::calculate_s(node_.m_vectorToken, &vectorReturn, runtime_, tag_default{}); // tag_default never writes to the tokens
+      auto result_ = token::calculate_s(node_.get_tokens(), &vectorReturn, runtime_, tag_default{}); // tag_default never writes to the tokens
       if( result_.first == false ) return result_;
       if( runtime_.m_stringError.size() > uErrorCount ) return { false, runtime_.m_stringError.back() }; // core operators report here
       valueResult = vectorReturn.empty() == true ? value() : std::move(vectorReturn.back());
       return { true, "" };
    }
 
-   auto result_ = evaluate(node_.m_iLeft, runtime_, valueResult);
+   auto result_ = evaluate(node_.get_left(), runtime_, valueResult);
    if( result_.first == false ) return result_;
 
-   switch( node_.m_eKind )
+   switch( node_.get_kind() )
    {
    case node::eKindAnd:
    case node::eKindOr:
-      if( is_truthy_g(valueResult) == (node_.m_eKind == node::eKindAnd) ) return evaluate(node_.m_iRight, runtime_, valueResult);
+      if( is_truthy_g(valueResult) == (node_.get_kind() == node::eKindAnd) ) return evaluate(node_.get_right(), runtime_, valueResult);
       return { true, "" };
    case node::eKindNot:
       valueResult = value(is_truthy_g(valueResult) == false);
@@ -882,12 +909,12 @@ std::pair<bool, std::string> code_jinja::evaluate(int32_t iNode, runtime& runtim
    }
 
    value valueRight;
-   result_ = evaluate(node_.m_iRight, runtime_, valueRight);
+   result_ = evaluate(node_.get_right(), runtime_, valueRight);
    if( result_.first == false ) return result_;
 
-   if( node_.m_eKind == node::eKindConcat ) { valueResult = value(to_text_g(valueResult) + to_text_g(valueRight)); }
-   else if( node_.m_eKind == node::eKindCompare ) { return compare_g(node_.m_uOperator, valueResult, valueRight, valueResult); }
-   else { valueResult = value(is_equal_g(valueResult, valueRight) == (node_.m_eKind == node::eKindEqual)); }
+   if( node_.get_kind() == node::eKindConcat ) { valueResult = value(to_text_g(valueResult) + to_text_g(valueRight)); }
+   else if( node_.get_kind() == node::eKindCompare ) { return compare_g(node_.get_operator(), valueResult, valueRight, valueResult); }
+   else { valueResult = value(is_equal_g(valueResult, valueRight) == (node_.get_kind() == node::eKindEqual)); }
 
    return { true, "" };
 }
@@ -959,7 +986,9 @@ std::pair<bool, std::string> code_jinja::compile(const char* piszBegin, const ch
       if( iKind == '{' )
       {
          m_vectorStatement.push_back({ statement::eKindOutput, stringBody });
-         auto result_ = compile_text_g(*this, stringBody, runtime_, &m_vectorStatement.back().m_iNode);
+         int32_t iNode = m_vectorStatement.back().get_node();
+         auto result_ = compile_text_g(*this, stringBody, runtime_, &iNode);
+         m_vectorStatement.back().set_node(iNode);
          if( result_.first == false ) return fail_(piszTag, result_.second);
          continue;
       }
@@ -1022,7 +1051,7 @@ std::pair<bool, std::string> code_jinja::render(runtime& runtime_, std::string* 
 
    auto fail_ = [](const statement& statement_, const std::string& stringMessage) -> std::pair<bool, std::string>
       {
-         return { false, "[code_jinja::render] '" + std::string(statement_.m_stringSource) + "': " + stringMessage };
+         return { false, "[code_jinja::render] '" + std::string(statement_.get_source()) + "': " + stringMessage };
       };
 
    size_t uCounter = 0;
@@ -1033,9 +1062,9 @@ std::pair<bool, std::string> code_jinja::render(runtime& runtime_, std::string* 
       try                                                                     // core operators and methods report some errors by throwing
       {
          value valueResult;
-         if( statement_.get_jump() >= 0 )
+         if( statement_.get_node() >= 0 )
          {
-            auto result_ = evaluate(statement_.get_jump(), runtime_, valueResult);
+            auto result_ = evaluate(statement_.get_node(), runtime_, valueResult);
             if( result_.first == false ) return fail_(statement_, result_.second);
          }
 
@@ -1063,17 +1092,17 @@ std::pair<bool, std::string> code_jinja::render(runtime& runtime_, std::string* 
          case statement::eKindExpression:
             break;
          case statement::eKindBranch:
-            if( is_truthy_g(valueResult) == false ) { uCounter = statement_.m_iJump; continue; }
+            if( is_truthy_g(valueResult) == false ) { uCounter = statement_.get_jump(); continue; }
             break;
          case statement::eKindJump:
-            uCounter = statement_.m_iJump;
+            uCounter = statement_.get_jump();
             continue;
          case statement::eKindRangeBegin:
          {
             value valueStop;
             value valueStep;
-            auto result_ = evaluate(statement_.m_iNodeStop, runtime_, valueStop);
-            if( result_.first == true ) { result_ = evaluate(statement_.m_iNodeStep, runtime_, valueStep); }
+            auto result_ = evaluate(statement_.get_node_stop(), runtime_, valueStop);
+            if( result_.first == true ) { result_ = evaluate(statement_.get_node_step(), runtime_, valueStep); }
             if( result_.first == false ) return fail_(statement_, result_.second);
             if( valueResult.is_integer() == false || valueStop.is_integer() == false || valueStep.is_integer() == false ) return fail_(statement_, "range() requires integers");
             if( valueStep.get_integer() == 0 ) return fail_(statement_, "range() step must not be zero");
@@ -1084,7 +1113,7 @@ std::pair<bool, std::string> code_jinja::render(runtime& runtime_, std::string* 
          {
             range_state& rangeState = vectorRange.back();
             const bool bDone = rangeState.m_iStep > 0 ? rangeState.m_iNext >= rangeState.m_iStop : rangeState.m_iNext <= rangeState.m_iStop;
-            if( bDone == true ) { uCounter = statement_.m_iJump; continue; }
+            if( bDone == true ) { uCounter = statement_.get_jump(); continue; }
             runtime_.set_variable(statement_.get_name(), value::variant_t(rangeState.m_iNext));
             rangeState.m_iNext += rangeState.m_iStep;
             break;
@@ -1121,10 +1150,10 @@ std::string code_jinja::dump() const
    for( size_t u = 0; u < m_vectorStatement.size(); ++u )
    {
       const statement& statement_ = m_vectorStatement[u];
-      stringResult += std::to_string(u) + " " + std::string(arrayKind[statement_.m_eKind]);
-      if( statement_.m_stringName.empty() == false ) { stringResult += " " + std::string(statement_.m_stringName); }
-      if( statement_.m_iJump >= 0 ) { stringResult += " -> " + std::to_string(statement_.m_iJump); }
-      if( statement_.m_stringSource.empty() == false ) { stringResult += " | " + std::string(statement_.m_stringSource); }
+      stringResult += std::to_string(u) + " " + std::string(arrayKind[statement_.get_kind()]);
+      if( statement_.get_name().empty() == false ) { stringResult += " " + std::string(statement_.get_name()); }
+      if( statement_.get_jump() >= 0 ) { stringResult += " -> " + std::to_string(statement_.get_jump()); }
+      if( statement_.get_source().empty() == false ) { stringResult += " | " + std::string(statement_.get_source()); }
       stringResult += "\n";
    }
    return stringResult;
