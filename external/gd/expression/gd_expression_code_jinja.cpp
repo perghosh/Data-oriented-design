@@ -45,69 +45,69 @@ constexpr filter_alias arrayFilterAlias_s[] = {
 // ## token helpers
 // ----------------------------------------------------------------------------
 
-bool is_type_g(const token& token_, uint32_t uType) { return token_.get_token_type() == uType; }
-bool is_operator_g(const token& token_, std::string_view stringName) { return is_type_g(token_, uTypeOperator_g) && token_.get_name() == stringName; }
-bool is_special_g(const token& token_, std::string_view stringName) { return is_type_g(token_, uTypeSpecial_g) && token_.get_name() == stringName; }
-bool is_open_g(const token& token_) { return is_type_g(token_, uTypeFunction_g) || is_special_g(token_, "("); }
-bool is_close_g(const token& token_) { return is_special_g(token_, ")"); }
-bool is_sign_g(const token& token_) { return is_operator_g(token_, "-") || is_operator_g(token_, "+"); }
+bool is_type_s(const token& token_, uint32_t uType) { return token_.get_token_type() == uType; }
+bool is_operator_s(const token& token_, std::string_view stringName) { return is_type_s(token_, uTypeOperator_g) && token_.get_name() == stringName; }
+bool is_special_s(const token& token_, std::string_view stringName) { return is_type_s(token_, uTypeSpecial_g) && token_.get_name() == stringName; }
+bool is_open_s(const token& token_) { return is_type_s(token_, uTypeFunction_g) || is_special_s(token_, "("); }
+bool is_close_s(const token& token_) { return is_special_s(token_, ")"); }
+bool is_sign_s(const token& token_) { return is_operator_s(token_, "-") || is_operator_s(token_, "+"); }
 
-bool is_comparison_g(const token& token_)
+bool is_comparison_s(const token& token_)
 {
-   if( is_type_g(token_, uTypeOperator_g) == false ) return false;
+   if( is_type_s(token_, uTypeOperator_g) == false ) return false;
    const auto stringName = token_.get_name();
    return stringName == "==" || stringName == "!=" || stringName == "<" || stringName == "<=" || stringName == ">" || stringName == ">=";
 }
 
 /// @brief index of the ")" that closes the group or call starting at uIndex, size() if missing
-size_t find_close_g(std::span<const token> spanToken, size_t uIndex)
+size_t find_close_s(std::span<const token> spanToken, size_t uIndex)
 {
    int iDepth = 0;
    for( size_t u = uIndex; u < spanToken.size(); ++u )
    {
-      if( is_open_g(spanToken[u]) == true ) { ++iDepth; }
-      else if( is_close_g(spanToken[u]) == true && --iDepth == 0 ) { return u; }
+      if( is_open_s(spanToken[u]) == true ) { ++iDepth; }
+      else if( is_close_s(spanToken[u]) == true && --iDepth == 0 ) { return u; }
    }
    return spanToken.size();
 }
 
 /// @brief index of the "(" or call that opens the group ending at uIndex, size() if missing
-size_t find_open_g(std::span<const token> spanToken, size_t uIndex)
+size_t find_open_s(std::span<const token> spanToken, size_t uIndex)
 {
    int iDepth = 0;
    for( size_t u = uIndex + 1; u-- > 0; )
    {
-      if( is_close_g(spanToken[u]) == true ) { ++iDepth; }
-      else if( is_open_g(spanToken[u]) == true && --iDepth == 0 ) { return u; }
+      if( is_close_s(spanToken[u]) == true ) { ++iDepth; }
+      else if( is_open_s(spanToken[u]) == true && --iDepth == 0 ) { return u; }
    }
    return spanToken.size();
 }
 
 /// @brief rightmost token outside parentheses that matches predicate, size() if none
 template<typename PREDICATE>
-size_t find_top_g(std::span<const token> spanToken, PREDICATE predicate_)
+size_t find_top_s(std::span<const token> spanToken, PREDICATE predicate_)
 {
    int iDepth = 0;
    for( size_t u = spanToken.size(); u-- > 0; )
    {
-      if( is_close_g(spanToken[u]) == true ) { ++iDepth; }
-      else if( is_open_g(spanToken[u]) == true ) { --iDepth; }
+      if( is_close_s(spanToken[u]) == true ) { ++iDepth; }
+      else if( is_open_s(spanToken[u]) == true ) { --iDepth; }
       else if( iDepth == 0 && predicate_(spanToken[u]) == true ) { return u; }
    }
    return spanToken.size();
 }
 
 /// @brief split tokens at commas outside parentheses
-std::vector<std::span<const token>> split_arguments_g(std::span<const token> spanToken)
+std::vector<std::span<const token>> split_arguments_s(std::span<const token> spanToken)
 {
    std::vector<std::span<const token>> vectorPart;
    size_t uBegin = 0;
    int iDepth = 0;
    for( size_t u = 0; u < spanToken.size(); ++u )
    {
-      if( is_open_g(spanToken[u]) == true ) { ++iDepth; }
-      else if( is_close_g(spanToken[u]) == true ) { --iDepth; }
-      else if( iDepth == 0 && is_type_g(spanToken[u], uTypeSeparator_g) == true && spanToken[u].get_name() == "," )
+      if( is_open_s(spanToken[u]) == true ) { ++iDepth; }
+      else if( is_close_s(spanToken[u]) == true ) { --iDepth; }
+      else if( iDepth == 0 && is_type_s(spanToken[u], uTypeSeparator_g) == true && spanToken[u].get_name() == "," )
       {
          vectorPart.push_back(spanToken.subspan(uBegin, u - uBegin));
          uBegin = u + 1;
@@ -117,14 +117,14 @@ std::vector<std::span<const token>> split_arguments_g(std::span<const token> spa
    return vectorPart;
 }
 
-token make_function_g(std::string_view stringName)
+token make_function_s(std::string_view stringName)
 {
    uint32_t uType = uTypeFunction_g;
    if( stringName.find(':') != std::string_view::npos ) { uType |= uint32_t(eFunctionNamespace); }
    return token(uType, stringName);
 }
 
-const method* find_method_g(const runtime& runtime_, std::string_view stringName)
+const method* find_method_s(const runtime& runtime_, std::string_view stringName)
 {
    if( stringName.find(':') != std::string_view::npos ) return runtime_.find_method(stringName, tag_namespace{});
    return runtime_.find_method(stringName);
@@ -164,15 +164,15 @@ std::pair<bool, std::string> check_member_access_g(std::string_view stringExpres
 }
 
 /// @brief index past the value, variable, group, call or signed value starting at uIndex
-size_t primary_end_g(std::span<const token> spanToken, size_t uIndex)
+size_t primary_end_s(std::span<const token> spanToken, size_t uIndex)
 {
    if( uIndex >= spanToken.size() ) return uIndex;
-   if( is_sign_g(spanToken[uIndex]) == true )
+   if( is_sign_s(spanToken[uIndex]) == true )
    {
-      const size_t uEnd = primary_end_g(spanToken, uIndex + 1);
+      const size_t uEnd = primary_end_s(spanToken, uIndex + 1);
       return uEnd == uIndex + 1 ? uIndex : uEnd;
    }
-   if( is_open_g(spanToken[uIndex]) == true ) return std::min(find_close_g(spanToken, uIndex) + 1, spanToken.size());
+   if( is_open_s(spanToken[uIndex]) == true ) return std::min(find_close_s(spanToken, uIndex) + 1, spanToken.size());
    return uIndex + 1;
 }
 
@@ -182,11 +182,11 @@ void rewrite_unary_g(std::span<const token> spanToken, std::vector<token>& vecto
    for( size_t u = 0; u < spanToken.size(); ++u )
    {
       const token& token_ = spanToken[u];
-      const bool bUnary = vectorOut.empty() == true || is_type_g(vectorOut.back(), uTypeOperator_g) || is_type_g(vectorOut.back(), uTypeSeparator_g)
-         || is_open_g(vectorOut.back()) || is_special_g(vectorOut.back(), "~");
+      const bool bUnary = vectorOut.empty() == true || is_type_s(vectorOut.back(), uTypeOperator_g) || is_type_s(vectorOut.back(), uTypeSeparator_g)
+         || is_open_s(vectorOut.back()) || is_special_s(vectorOut.back(), "~");
 
-      const size_t uEnd = (is_sign_g(token_) == true && bUnary == true) ? primary_end_g(spanToken, u + 1) : u + 1;
-      if( is_sign_g(token_) == false || bUnary == false || uEnd <= u + 1 ) { vectorOut.push_back(token_); continue; }  // a sign without value is reported by validation
+      const size_t uEnd = (is_sign_s(token_) == true && bUnary == true) ? primary_end_s(spanToken, u + 1) : u + 1;
+      if( is_sign_s(token_) == false || bUnary == false || uEnd <= u + 1 ) { vectorOut.push_back(token_); continue; }  // a sign without value is reported by validation
 
       const bool bNegate = token_.get_name() == "-";
       if( bNegate == true ) { vectorOut.emplace_back(uTypeSpecial_g, "("); }
@@ -212,7 +212,7 @@ std::pair<bool, std::string> apply_filters_g(std::vector<token>& vectorToken, co
 {
    while( true )
    {
-      const auto itPipe = std::find_if(vectorToken.begin(), vectorToken.end(), [](const token& token_) { return is_operator_g(token_, "|"); });
+      const auto itPipe = std::find_if(vectorToken.begin(), vectorToken.end(), [](const token& token_) { return is_operator_s(token_, "|"); });
       if( itPipe == vectorToken.end() ) return { true, "" };
 
       const size_t uPipe = static_cast<size_t>(itPipe - vectorToken.begin());
@@ -220,35 +220,35 @@ std::pair<bool, std::string> apply_filters_g(std::vector<token>& vectorToken, co
 
       // ## value to filter is one operand, group or call that ends right before "|"
       size_t uBegin = uPipe - 1;
-      if( is_close_g(vectorToken[uBegin]) == true ) { uBegin = find_open_g(vectorToken, uBegin); }
-      else if( is_type_g(vectorToken[uBegin], uTypeValue_g) == false && is_type_g(vectorToken[uBegin], uTypeVariable_g) == false ) { uBegin = vectorToken.size(); }
+      if( is_close_s(vectorToken[uBegin]) == true ) { uBegin = find_open_s(vectorToken, uBegin); }
+      else if( is_type_s(vectorToken[uBegin], uTypeValue_g) == false && is_type_s(vectorToken[uBegin], uTypeVariable_g) == false ) { uBegin = vectorToken.size(); }
       if( uBegin == vectorToken.size() ) return { false, "missing value before '|'" };
 
       const size_t uName = uPipe + 1;
-      if( uName == vectorToken.size() || (is_type_g(vectorToken[uName], uTypeVariable_g) == false && is_type_g(vectorToken[uName], uTypeFunction_g) == false) )
+      if( uName == vectorToken.size() || (is_type_s(vectorToken[uName], uTypeVariable_g) == false && is_type_s(vectorToken[uName], uTypeFunction_g) == false) )
       {
          return { false, "expected filter name after '|'" };
       }
 
       std::span<const token> spanArgument;
       size_t uNext = uName + 1;
-      if( is_type_g(vectorToken[uName], uTypeFunction_g) == true )
+      if( is_type_s(vectorToken[uName], uTypeFunction_g) == true )
       {
-         const size_t uClose = find_close_g(vectorToken, uName);
+         const size_t uClose = find_close_s(vectorToken, uName);
          if( uClose == vectorToken.size() ) return { false, "missing ')'" };
          spanArgument = std::span<const token>(vectorToken).subspan(uName + 1, uClose - uName - 1);
          uNext = uClose + 1;
       }
 
       std::string_view stringName = vectorToken[uName].get_name();
-      if( find_method_g(runtime_, stringName) == nullptr )
+      if( find_method_s(runtime_, stringName) == nullptr )
       {
          const auto itAlias = std::find_if(std::begin(arrayFilterAlias_s), std::end(arrayFilterAlias_s), [stringName](const filter_alias& alias_) { return alias_.m_stringFilter == stringName; });
-         if( itAlias == std::end(arrayFilterAlias_s) || find_method_g(runtime_, itAlias->m_stringMethod) == nullptr )
+         if( itAlias == std::end(arrayFilterAlias_s) || find_method_s(runtime_, itAlias->m_stringMethod) == nullptr )
          {
             return { false, "unknown filter '" + std::string(stringName) + "'" };
          }
-         if( stringName == "default" && spanArgument.empty() == false && split_arguments_g(spanArgument).size() > 1 )
+         if( stringName == "default" && spanArgument.empty() == false && split_arguments_s(spanArgument).size() > 1 )
          {
             return { false, "filter 'default' takes one argument" };
          }
@@ -256,7 +256,7 @@ std::pair<bool, std::string> apply_filters_g(std::vector<token>& vectorToken, co
       }
 
       std::vector<token> vectorCall;
-      vectorCall.push_back(make_function_g(stringName));
+      vectorCall.push_back(make_function_s(stringName));
       vectorCall.insert(vectorCall.end(), vectorToken.begin() + uBegin, vectorToken.begin() + uPipe);
       if( spanArgument.empty() == false )
       {
@@ -318,7 +318,7 @@ std::pair<bool, std::string> validate_g(std::span<const token> spanToken, const 
             if( frame_.m_ptokenFunction != nullptr )
             {
                const auto stringFunction = frame_.m_ptokenFunction->get_name();
-               const method* pmethod = find_method_g(runtime_, stringFunction);
+               const method* pmethod = find_method_s(runtime_, stringFunction);
                const unsigned uCount = bEmptyCall == true ? 0 : frame_.m_uCommaCount + 1;
                const bool bVarArgs = pmethod != nullptr && (pmethod->flags() & method::eFlagVarArgs) != 0;
                if( pmethod != nullptr && (bVarArgs == true ? uCount < pmethod->in_count() : uCount != pmethod->in_count()) )
@@ -457,9 +457,9 @@ std::pair<bool, std::string> compile_text_g(code_jinja& codeJinja, std::string_v
 }
 
 /// @brief compile `name = value` or compound `name += value`
-std::pair<bool, std::string> compile_set_g(code_jinja& codeJinja, std::span<const token> spanToken, const runtime& runtime_, code_jinja::statement& statement_)
+std::pair<bool, std::string> compile_set_s(code_jinja& codeJinja, std::span<const token> spanToken, const runtime& runtime_, code_jinja::statement& statement_)
 {
-   if( spanToken.size() < 3 || is_type_g(spanToken[0], uTypeVariable_g) == false || is_type_g(spanToken[1], uTypeOperator_g) == false
+   if( spanToken.size() < 3 || is_type_s(spanToken[0], uTypeVariable_g) == false || is_type_s(spanToken[1], uTypeOperator_g) == false
       || (spanToken[1].get_name() != "=" && is_compound_assign_g(spanToken[1].get_name()) == false) )
    {
       return { false, "expected 'name = value'" };
@@ -541,15 +541,15 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       auto result_ = code_jinja::tokenize_s(stringExpression, vectorToken);
       if( result_.first == false ) return result_;
 
-      if( vectorToken.size() > 1 && is_type_g(vectorToken[1], uTypeVariable_g) == true && vectorToken[1].get_name() == "in" )
+      if( vectorToken.size() > 1 && is_type_s(vectorToken[1], uTypeVariable_g) == true && vectorToken[1].get_name() == "in" )
       {
-         if( vectorToken.size() < 4 || is_type_g(vectorToken[0], uTypeVariable_g) == false || is_type_g(vectorToken[2], uTypeFunction_g) == false
-            || vectorToken[2].get_name() != "range" || find_close_g(vectorToken, 2) != vectorToken.size() - 1 )
+         if( vectorToken.size() < 4 || is_type_s(vectorToken[0], uTypeVariable_g) == false || is_type_s(vectorToken[2], uTypeFunction_g) == false
+            || vectorToken[2].get_name() != "range" || find_close_s(vectorToken, 2) != vectorToken.size() - 1 )
          {
             return { false, "expected 'for name in range(...)'" };
          }
 
-         const auto vectorArgument = split_arguments_g(std::span<const token>(vectorToken).subspan(3, vectorToken.size() - 4));
+         const auto vectorArgument = split_arguments_s(std::span<const token>(vectorToken).subspan(3, vectorToken.size() - 4));
          if( vectorArgument.size() > 3 ) return { false, "range() takes 1 to 3 arguments" };
 
          statement statementRange{ statement::eKindRangeBegin };
@@ -580,20 +580,20 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       }
 
       // ## for name = start, condition, step
-      const auto vectorPart = split_arguments_g(vectorToken);
+      const auto vectorPart = split_arguments_s(vectorToken);
       if( vectorPart.size() != 3 ) return { false, "expected 'for name in range(...)' or 'for name = start, condition, step'" };
 
       statement statementInit;
       statementInit.set_source(stringExpression);
-      result_ = compile_set_g(codeJinja, vectorPart[0], runtime_, statementInit);
+      result_ = compile_set_s(codeJinja, vectorPart[0], runtime_, statementInit);
       if( result_.first == false ) return result_;
 
       block blockNew{ block::eKindFor };
       blockNew.m_statementStep.set_source(stringExpression);
       const auto spanStep = vectorPart[2];
-      if( spanStep.size() > 1 && is_type_g(spanStep[1], uTypeOperator_g) == true && (spanStep[1].get_name() == "=" || is_compound_assign_g(spanStep[1].get_name()) == true) )
+      if( spanStep.size() > 1 && is_type_s(spanStep[1], uTypeOperator_g) == true && (spanStep[1].get_name() == "=" || is_compound_assign_g(spanStep[1].get_name()) == true) )
       {
-         result_ = compile_set_g(codeJinja, spanStep, runtime_, blockNew.m_statementStep);
+         result_ = compile_set_s(codeJinja, spanStep, runtime_, blockNew.m_statementStep);
       }
       else                                                                     // bare value is added to the loop variable
       {
@@ -663,7 +663,7 @@ std::pair<bool, std::string> compile_tag_g(code_jinja& codeJinja, std::vector<bl
       if( result_.first == false ) return result_;
       statement statement_;
       statement_.set_source(stringExpression);
-      result_ = compile_set_g(codeJinja, vectorToken, runtime_, statement_);
+      result_ = compile_set_s(codeJinja, vectorToken, runtime_, statement_);
       vectorStatement.push_back(statement_);
       return result_;
    }
@@ -744,8 +744,8 @@ std::pair<bool, std::string> code_jinja::tokenize_s(std::string_view stringExpre
    for( const auto& token_ : vectorParsed )
    {
       const std::string_view stringName = token_.get_name();
-      const bool bVariable = is_type_g(token_, uTypeVariable_g);
-      const bool bFunction = is_type_g(token_, uTypeFunction_g);
+      const bool bVariable = is_type_s(token_, uTypeVariable_g);
+      const bool bFunction = is_type_s(token_, uTypeFunction_g);
 
       if( bVariable == true || bFunction == true )                            // keyword operators
       {
@@ -773,15 +773,15 @@ std::pair<bool, std::string> code_jinja::tokenize_s(std::string_view stringExpre
       }
 
       // the parser reads a sign that is not followed by a digit as a number
-      if( is_type_g(token_, uTypeValue_g) == true && token_.get_value_type() != eValueTypeString && (stringName == "-" || stringName == "+") )
+      if( is_type_s(token_, uTypeValue_g) == true && token_.get_value_type() != eValueTypeString && (stringName == "-" || stringName == "+") )
       {
          vectorNormal.emplace_back(uTypeOperator_g, stringName);
          continue;
       }
 
-      if( is_special_g(token_, "(") == true && vectorNormal.empty() == false && is_type_g(vectorNormal.back(), uTypeVariable_g) == true ) // `max (a, b)`
+      if( is_special_s(token_, "(") == true && vectorNormal.empty() == false && is_type_s(vectorNormal.back(), uTypeVariable_g) == true ) // `max (a, b)`
       {
-         vectorNormal.back() = make_function_g(vectorNormal.back().get_name());
+         vectorNormal.back() = make_function_s(vectorNormal.back().get_name());
          continue;
       }
 
@@ -811,23 +811,23 @@ std::pair<bool, std::string> code_jinja::compile_expression(std::vector<token> v
  */
 std::pair<bool, std::string> code_jinja::build_node(std::span<const token> spanToken, int32_t* piNode)
 {
-   while( spanToken.size() > 2 && is_special_g(spanToken.front(), "(") == true && find_close_g(spanToken, 0) == spanToken.size() - 1 )
+   while( spanToken.size() > 2 && is_special_s(spanToken.front(), "(") == true && find_close_s(spanToken, 0) == spanToken.size() - 1 )
    {
       spanToken = spanToken.subspan(1, spanToken.size() - 2);
    }
 
    node nodeNew;
-   size_t uSplit = find_top_g(spanToken, [](const token& token_) { return is_operator_g(token_, "||"); });
+   size_t uSplit = find_top_s(spanToken, [](const token& token_) { return is_operator_s(token_, "||"); });
    if( uSplit != spanToken.size() ) { nodeNew = node::eKindOr; }
    else
    {
-      uSplit = find_top_g(spanToken, [](const token& token_) { return is_operator_g(token_, "&&"); });
+      uSplit = find_top_s(spanToken, [](const token& token_) { return is_operator_s(token_, "&&"); });
       if( uSplit != spanToken.size() ) { nodeNew = node::eKindAnd; }
-      else if( is_operator_g(spanToken.front(), "!") == true ) { nodeNew = node::eKindNot; uSplit = 0; }
+      else if( is_operator_s(spanToken.front(), "!") == true ) { nodeNew = node::eKindNot; uSplit = 0; }
       else
       {
-         const bool bBitwise = find_top_g(spanToken, [](const token& token_) { return is_operator_g(token_, "&") || is_operator_g(token_, "<<") || is_operator_g(token_, ">>"); }) != spanToken.size();
-         uSplit = bBitwise == true ? spanToken.size() : find_top_g(spanToken, is_comparison_g);
+         const bool bBitwise = find_top_s(spanToken, [](const token& token_) { return is_operator_s(token_, "&") || is_operator_s(token_, "<<") || is_operator_s(token_, ">>"); }) != spanToken.size();
+         uSplit = bBitwise == true ? spanToken.size() : find_top_s(spanToken, is_comparison_s);
          if( uSplit != spanToken.size() )
          {
             nodeNew.set_operator(token::operator_s(spanToken[uSplit].get_name()));
@@ -837,7 +837,7 @@ std::pair<bool, std::string> code_jinja::build_node(std::span<const token> spanT
          }
          else
          {
-            uSplit = find_top_g(spanToken, [](const token& token_) { return is_special_g(token_, "~"); });
+            uSplit = find_top_s(spanToken, [](const token& token_) { return is_special_s(token_, "~"); });
             if( uSplit != spanToken.size() ) { nodeNew = node::eKindConcat; }
          }
       }
@@ -861,7 +861,7 @@ std::pair<bool, std::string> code_jinja::build_node(std::span<const token> spanT
    {
       for( const auto& token_ : spanToken )
       {
-         if( is_operator_g(token_, "!") || is_operator_g(token_, "&&") || is_operator_g(token_, "||") || is_special_g(token_, "~") )
+         if( is_operator_s(token_, "!") || is_operator_s(token_, "&&") || is_operator_s(token_, "||") || is_special_s(token_, "~") )
          {
             return { false, "'and', 'or', 'not' and '~' are not supported inside function arguments, filters or arithmetic" };
          }
