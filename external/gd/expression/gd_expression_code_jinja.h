@@ -151,6 +151,11 @@ struct code_jinja
          eKindConcat,        ///< `~`, both operands converted to text
       };
 
+      node& operator=(enumKind eKind) { m_eKind = eKind; return *this; }
+
+      enumKind get_kind() const { return m_eKind; }
+      uint32_t get_operator() const { return m_uOperator; }
+
       enumKind m_eKind = eKindPostfix;
       uint32_t m_uOperator = 0;           ///< token::enumOperator for eKindCompare
       int32_t m_iLeft = -1;               ///< index into m_vectorNode
@@ -178,6 +183,14 @@ struct code_jinja
       statement(enumKind eKind) : m_eKind(eKind) {}
       statement(enumKind eKind, int32_t iJump) : m_eKind(eKind), m_iJump(iJump) {}
       statement(enumKind eKind, std::string_view stringSource) : m_eKind(eKind), m_stringSource(stringSource) {}
+
+      statement& operator=(enumKind eKind) { m_eKind = eKind; return *this; }
+
+      enumKind get_kind() const { return m_eKind; }
+      uint32_t get_operator() const { return m_uOperator; }
+      std::string_view get_name() const { return m_stringName; }
+      std::string_view get_source() const { return m_stringSource; }
+      int32_t get_jump() const { return m_iJump; }
 
       enumKind m_eKind = eKindText;
       uint32_t m_uOperator = 0;           ///< token::enumOperator for compound `set`
